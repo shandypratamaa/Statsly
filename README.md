@@ -16,7 +16,21 @@ Statsly only reads and explains. It never changes settings, never controls fans 
 2. Open it and drag **Statsly** into **Applications**.
 3. Open Statsly from Applications.
 
-If macOS says it can't check Statsly for malicious software, open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once.
+### First launch: "Statsly Not Opened"
+
+Statsly isn't notarized by Apple yet, so the first time you open it macOS stops it. You only need to do this once:
+
+1. When you see **"Statsly" Not Opened**, click **Done**. Don't click Move to Trash.
+
+   <img src="docs/screenshots/first-launch-not-opened.png" alt="Statsly Not Opened dialog with Move to Trash and Done buttons" width="300">
+
+2. Open **System Settings › Privacy & Security** and scroll down to **Security**. Next to **"Statsly" was blocked to protect your Mac**, click **Open Anyway**.
+
+   <img src="docs/screenshots/first-launch-open-anyway.png" alt="Privacy & Security showing Statsly was blocked, with an Open Anyway button" width="520">
+
+3. Enter your password or use Touch ID, then click **Open Anyway** once more in the window that appears.
+
+Statsly opens, and from then on it opens normally.
 
 **Updates are built in.** Statsly checks GitHub for new versions (it asks first) and installs them with one click. You can also choose **Statsly › Check for Updates…** at any time. Every update is signed, and Statsly refuses anything that isn't.
 
