@@ -1,0 +1,29 @@
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+
+# Build output
+build/
+DerivedData/
+.build/
+.swiftpm/
+
+# macOS
+.DS_Store
+
+# Release output
+dist/
+
+# Coverage output
+*.profraw
+
+# Private notes (kept locally, not published)
+PLAN.md
+RELEASING.md
+
+# Signing material: never commit
+*.p12
+*.pem
+*.key
+*private-key*
+*.sparsebundle

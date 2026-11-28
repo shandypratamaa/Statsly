@@ -1,0 +1,24 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Test StatslyCore
+        run: swift test --package-path Packages/StatslyCore
+
+      - name: Build app (unsigned)
+        run: >
+          xcodebuild -project Statsly.xcodeproj -scheme Statsly
+          -configuration Debug -destination 'platform=macOS'
+          CODE_SIGNING_ALLOWED=NO build

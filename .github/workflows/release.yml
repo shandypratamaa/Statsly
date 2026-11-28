@@ -1,0 +1,28 @@
+name: Release check
+
+# Releases are built and signed on the developer's Mac (`make release` + `make appcast`),
+# because the Sparkle update key lives in their Keychain. This only checks that a published
+# release carries what the app and visitors need: the .dmg and a signed appcast.xml.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          echo "$assets"
+          echo "$assets" | grep -q '\.dmg$' || { echo "::error::No .dmg attached to $TAG"; exit 1; }
+          echo "$assets" | grep -qx 'appcast.xml' || { echo "::error::No appcast.xml attached to $TAG (in-app updates won't see it)"; exit 1; }
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern appcast.xml --dir /tmp/feed
+          grep -q 'sparkle:edSignature' /tmp/feed/appcast.xml || { echo "::error::appcast.xml is not signed"; exit 1; }
+          grep -q "releases/download/$TAG/" /tmp/feed/appcast.xml || { echo "::error::appcast.xml points at another release"; exit 1; }

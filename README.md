@@ -1,0 +1,72 @@
+# Statsly
+
+**A clearer view of how your Mac is doing.** Statsly is a native macOS system monitor for Apple Silicon MacBooks: a live 3D cutaway of your MacBook with its real fans and airflow, gauges, temperatures, battery, storage, network, desktop widgets, and plain-language answers to "why is my Mac slow, hot, loud or draining?"
+
+Statsly only reads and explains. It never changes settings, never controls fans and never quits apps.
+
+[**⬇ Download the latest version (.dmg)**](../../releases/latest)
+
+![Overview with the 3D MacBook](docs/screenshots/overview-3d-max.png)
+
+*Screenshots are rendered from sample data.*
+
+## Install
+
+1. Download **Statsly-x.y.dmg** from the [latest release](../../releases/latest).
+2. Open it and drag **Statsly** into **Applications**.
+3. Open Statsly from Applications.
+
+If macOS says it can't check Statsly for malicious software, open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once.
+
+**Updates are built in.** Statsly checks GitHub for new versions (it asks first) and installs them with one click. You can also choose **Statsly › Check for Updates…** at any time. Every update is signed, and Statsly refuses anything that isn't.
+
+Requires macOS 15.6 or later on an Apple Silicon Mac.
+
+## Features
+
+- **3D MacBook:** a top-down cutaway of your model. MacBook Pro M4 Pro/Max shows two fans, the base MacBook Pro one, MacBook Air none. Fans spin at their real speed, and the airflow turns blue, yellow or red with the temperature. Click any part for details.
+- **Diagnose:** pick "slow", "hot", "loud" or "draining" and get an answer from live readings.
+- **Performance:** CPU per core (performance and efficiency), GPU, memory pressure and swap, with history.
+- **Temperatures:** the important sensors first, every sensor on request, and the fans.
+- **Battery:** health, cycles, real charging watts, time to full or empty, and which apps use the energy.
+- **Storage:** a live breakdown of what fills your disk, external drives, and a **Junk finder** for old screenshots, unused PDFs and images, and leftover installers. You choose which folders it looks in, and nothing is removed unless you move it to the Trash yourself.
+- **Network:** live speeds and usage history.
+- **Sessions:** record a game, render or export, then replay how your Mac handled it.
+- **Menu bar:** CPU, temperatures, network or custom stats in the menu bar, and the live 3D MacBook in the popover.
+- **Desktop widgets:** 16 designs in small, medium and large. Right-click the desktop › Edit Widgets… › search "Statsly".
+- **Themes:** Statsly, Ocean, Forest, Sunset, Mountain, Rain and Sunny.
+- **Playground:** try Statsly as a different MacBook (M4, M4 Pro, M4 Max, Air) and drive every reading by hand. Battery, storage and widgets keep showing your real Mac.
+
+| Menu bar | Widgets |
+|---|---|
+| ![Menu bar popover](docs/screenshots/popover-3d.png) | ![Widgets](docs/screenshots/widgets.png) |
+
+| Diagnose | Storage |
+|---|---|
+| ![Diagnose](docs/screenshots/diagnose-hot.png) | ![Storage](docs/screenshots/storage.png) |
+
+![Sunset theme](docs/screenshots/theme-sunset.png)
+
+## Privacy
+
+- Everything stays on your Mac. Statsly has no account, no analytics and no tracking.
+- It connects to the internet for only two things: checking GitHub for updates, and the public IP lookup, which is off until you turn it on.
+- The serial number and IP addresses are hidden until you reveal them, and never exported.
+- Widgets only receive data with private details removed.
+
+## How it reads your Mac
+
+| Data | Source |
+|---|---|
+| CPU and memory load, battery, storage, network, processes | Public macOS APIs |
+| GPU load | IORegistry (`AGXAccelerator`) |
+| Temperatures, fans, system power | SMC, read-only |
+| CPU and GPU clocks, GPU power | IOReport (private API) |
+
+Private APIs can change in a macOS update. When one fails, Statsly hides that section instead of showing wrong numbers.
+
+## License
+
+MIT. See [LICENSE](LICENSE). © 2026 Shandy Putra Pratama.
+
+Statsly is not related to the "Stats" menu bar app.

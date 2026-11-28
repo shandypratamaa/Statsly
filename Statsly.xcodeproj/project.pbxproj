@@ -1,0 +1,709 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 110;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		780F433A30B7DC9600B14CC0 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 780F433930B7DC9500B14CC0 /* WidgetKit.framework */; };
+		780F433C30B7DC9600B14CC0 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 780F433B30B7DC9600B14CC0 /* SwiftUI.framework */; };
+		780F434B30B7DC9700B14CC0 /* StatslyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 780F433730B7DC9500B14CC0 /* StatslyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		780F435530B7E88000B14CC0 /* StatslyCore in Frameworks */ = {isa = PBXBuildFile; productRef = 780F435430B7E88000B14CC0 /* StatslyCore */; };
+		780F435730B7E8B600B14CC0 /* StatslyCore in Frameworks */ = {isa = PBXBuildFile; productRef = 780F435630B7E8B600B14CC0 /* StatslyCore */; };
+		AA00000100000000000000A3 /* StatslyUpdater in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000100000000000000A2 /* StatslyUpdater */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		780F431930B7DBDD00B14CC0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 780F430330B7DBDC00B14CC0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 780F430A30B7DBDC00B14CC0;
+			remoteInfo = Statsly;
+		};
+		780F434930B7DC9700B14CC0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 780F430330B7DBDC00B14CC0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 780F433630B7DC9500B14CC0;
+			remoteInfo = StatslyWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		780F435030B7DC9700B14CC0 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = PlugIns;
+			files = (
+				780F434B30B7DC9700B14CC0 /* StatslyWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		780F430B30B7DBDC00B14CC0 /* Statsly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Statsly.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		780F431830B7DBDD00B14CC0 /* StatslyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StatslyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		780F433730B7DC9500B14CC0 /* StatslyWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StatslyWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		780F433930B7DC9500B14CC0 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		780F433B30B7DC9600B14CC0 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		780F435230B7E6AC00B14CC0 /* StatslyWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = StatslyWidgetExtension.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		780F434C30B7DC9700B14CC0 /* Exceptions for "StatslyWidget" folder in "StatslyWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 780F433630B7DC9500B14CC0 /* StatslyWidgetExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		780F430D30B7DBDC00B14CC0 /* Statsly */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Statsly;
+			sourceTree = "<group>";
+		};
+		780F431B30B7DBDD00B14CC0 /* StatslyTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = StatslyTests;
+			sourceTree = "<group>";
+		};
+		780F433D30B7DC9600B14CC0 /* StatslyWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				780F434C30B7DC9700B14CC0 /* Exceptions for "StatslyWidget" folder in "StatslyWidgetExtension" target */,
+			);
+			path = StatslyWidget;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		780F430830B7DBDC00B14CC0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				780F435530B7E88000B14CC0 /* StatslyCore in Frameworks */,
+				AA00000100000000000000A3 /* StatslyUpdater in Frameworks */,
+			);
+		};
+		780F431530B7DBDD00B14CC0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		780F433430B7DC9500B14CC0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				780F433C30B7DC9600B14CC0 /* SwiftUI.framework in Frameworks */,
+				780F435730B7E8B600B14CC0 /* StatslyCore in Frameworks */,
+				780F433A30B7DC9600B14CC0 /* WidgetKit.framework in Frameworks */,
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		780F430230B7DBDC00B14CC0 = {
+			isa = PBXGroup;
+			children = (
+				780F435230B7E6AC00B14CC0 /* StatslyWidgetExtension.entitlements */,
+				780F430D30B7DBDC00B14CC0 /* Statsly */,
+				780F431B30B7DBDD00B14CC0 /* StatslyTests */,
+				780F433D30B7DC9600B14CC0 /* StatslyWidget */,
+				780F433830B7DC9500B14CC0 /* Frameworks */,
+				780F430C30B7DBDC00B14CC0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		780F430C30B7DBDC00B14CC0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				780F430B30B7DBDC00B14CC0 /* Statsly.app */,
+				780F431830B7DBDD00B14CC0 /* StatslyTests.xctest */,
+				780F433730B7DC9500B14CC0 /* StatslyWidgetExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		780F433830B7DC9500B14CC0 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				780F433930B7DC9500B14CC0 /* WidgetKit.framework */,
+				780F433B30B7DC9600B14CC0 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		780F430A30B7DBDC00B14CC0 /* Statsly */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 780F432A30B7DBDD00B14CC0 /* Build configuration list for PBXNativeTarget "Statsly" */;
+			buildPhases = (
+				780F430730B7DBDC00B14CC0 /* Sources */,
+				780F430830B7DBDC00B14CC0 /* Frameworks */,
+				780F430930B7DBDC00B14CC0 /* Resources */,
+				780F435030B7DC9700B14CC0 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				780F434A30B7DC9700B14CC0 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				780F430D30B7DBDC00B14CC0 /* Statsly */,
+			);
+			name = Statsly;
+			packageProductDependencies = (
+				780F435430B7E88000B14CC0 /* StatslyCore */,
+				AA00000100000000000000A2 /* StatslyUpdater */,
+			);
+			productName = Statsly;
+			productReference = 780F430B30B7DBDC00B14CC0 /* Statsly.app */;
+			productType = "com.apple.product-type.application";
+		};
+		780F431730B7DBDD00B14CC0 /* StatslyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 780F432D30B7DBDD00B14CC0 /* Build configuration list for PBXNativeTarget "StatslyTests" */;
+			buildPhases = (
+				780F431430B7DBDD00B14CC0 /* Sources */,
+				780F431530B7DBDD00B14CC0 /* Frameworks */,
+				780F431630B7DBDD00B14CC0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				780F431A30B7DBDD00B14CC0 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				780F431B30B7DBDD00B14CC0 /* StatslyTests */,
+			);
+			name = StatslyTests;
+			productName = StatslyTests;
+			productReference = 780F431830B7DBDD00B14CC0 /* StatslyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		780F433630B7DC9500B14CC0 /* StatslyWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 780F434D30B7DC9700B14CC0 /* Build configuration list for PBXNativeTarget "StatslyWidgetExtension" */;
+			buildPhases = (
+				780F433330B7DC9500B14CC0 /* Sources */,
+				780F433430B7DC9500B14CC0 /* Frameworks */,
+				780F433530B7DC9500B14CC0 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				780F433D30B7DC9600B14CC0 /* StatslyWidget */,
+			);
+			name = StatslyWidgetExtension;
+			packageProductDependencies = (
+				780F435630B7E8B600B14CC0 /* StatslyCore */,
+			);
+			productName = StatslyWidgetExtension;
+			productReference = 780F433730B7DC9500B14CC0 /* StatslyWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		780F430330B7DBDC00B14CC0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2710;
+				LastUpgradeCheck = 2710;
+				TargetAttributes = {
+					780F430A30B7DBDC00B14CC0 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					780F431730B7DBDD00B14CC0 = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = 780F430A30B7DBDC00B14CC0;
+					};
+					780F433630B7DC9500B14CC0 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+				};
+			};
+			buildConfigurationList = 780F430630B7DBDC00B14CC0 /* Build configuration list for PBXProject "Statsly" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 780F430230B7DBDC00B14CC0;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				780F435330B7E88000B14CC0 /* XCLocalSwiftPackageReference "Packages/StatslyCore" */,
+				AA00000100000000000000A1 /* XCLocalSwiftPackageReference "Packages/StatslyUpdater" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 780F430C30B7DBDC00B14CC0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				780F430A30B7DBDC00B14CC0 /* Statsly */,
+				780F431730B7DBDD00B14CC0 /* StatslyTests */,
+				780F433630B7DC9500B14CC0 /* StatslyWidgetExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		780F430930B7DBDC00B14CC0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		780F431630B7DBDD00B14CC0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		780F433530B7DC9500B14CC0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		780F430730B7DBDC00B14CC0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		780F431430B7DBDD00B14CC0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		780F433330B7DC9500B14CC0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		780F431A30B7DBDD00B14CC0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 780F430A30B7DBDC00B14CC0 /* Statsly */;
+			targetProxy = 780F431930B7DBDD00B14CC0 /* PBXContainerItemProxy */;
+		};
+		780F434A30B7DC9700B14CC0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 780F433630B7DC9500B14CC0 /* StatslyWidgetExtension */;
+			targetProxy = 780F434930B7DC9700B14CC0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		780F432830B7DBDD00B14CC0 /* Debug configuration for PBXProject "Statsly" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 9674Q26YLR;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		780F432930B7DBDD00B14CC0 /* Release configuration for PBXProject "Statsly" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 9674Q26YLR;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		780F432B30B7DBDD00B14CC0 /* Debug configuration for PBXNativeTarget "Statsly" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Statsly/Statsly.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 15;
+				DEVELOPMENT_TEAM = 9674Q26YLR;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Statsly-Info.plist";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shandy.Statsly;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STATSLY_GITHUB_REPO = shandypratamaa/Statsly;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		780F432C30B7DBDD00B14CC0 /* Release configuration for PBXNativeTarget "Statsly" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Statsly/Statsly.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 15;
+				DEVELOPMENT_TEAM = 9674Q26YLR;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Statsly-Info.plist";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shandy.Statsly;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STATSLY_GITHUB_REPO = shandypratamaa/Statsly;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+		780F432E30B7DBDD00B14CC0 /* Debug configuration for PBXNativeTarget "StatslyTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 15;
+				DEVELOPMENT_TEAM = 9674Q26YLR;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shandy.StatslyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = macosx;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Statsly.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Statsly";
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		780F432F30B7DBDD00B14CC0 /* Release configuration for PBXNativeTarget "StatslyTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 15;
+				DEVELOPMENT_TEAM = 9674Q26YLR;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shandy.StatslyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = macosx;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Statsly.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Statsly";
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+		780F434E30B7DC9700B14CC0 /* Debug configuration for PBXNativeTarget "StatslyWidgetExtension" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = StatslyWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 15;
+				DEVELOPMENT_TEAM = 9674Q26YLR;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = StatslyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = StatslyWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shandy.Statsly.StatslyWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		780F434F30B7DC9700B14CC0 /* Release configuration for PBXNativeTarget "StatslyWidgetExtension" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = StatslyWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 15;
+				DEVELOPMENT_TEAM = 9674Q26YLR;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = StatslyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = StatslyWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shandy.Statsly.StatslyWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		780F430630B7DBDC00B14CC0 /* Build configuration list for PBXProject "Statsly" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				780F432830B7DBDD00B14CC0 /* Debug configuration for PBXProject "Statsly" */,
+				780F432930B7DBDD00B14CC0 /* Release configuration for PBXProject "Statsly" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		780F432A30B7DBDD00B14CC0 /* Build configuration list for PBXNativeTarget "Statsly" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				780F432B30B7DBDD00B14CC0 /* Debug configuration for PBXNativeTarget "Statsly" */,
+				780F432C30B7DBDD00B14CC0 /* Release configuration for PBXNativeTarget "Statsly" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		780F432D30B7DBDD00B14CC0 /* Build configuration list for PBXNativeTarget "StatslyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				780F432E30B7DBDD00B14CC0 /* Debug configuration for PBXNativeTarget "StatslyTests" */,
+				780F432F30B7DBDD00B14CC0 /* Release configuration for PBXNativeTarget "StatslyTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		780F434D30B7DC9700B14CC0 /* Build configuration list for PBXNativeTarget "StatslyWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				780F434E30B7DC9700B14CC0 /* Debug configuration for PBXNativeTarget "StatslyWidgetExtension" */,
+				780F434F30B7DC9700B14CC0 /* Release configuration for PBXNativeTarget "StatslyWidgetExtension" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		780F435330B7E88000B14CC0 /* XCLocalSwiftPackageReference "Packages/StatslyCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/StatslyCore;
+		};
+		AA00000100000000000000A1 /* XCLocalSwiftPackageReference "Packages/StatslyUpdater" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/StatslyUpdater;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		780F435430B7E88000B14CC0 /* StatslyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = StatslyCore;
+		};
+		780F435630B7E8B600B14CC0 /* StatslyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 780F435330B7E88000B14CC0 /* XCLocalSwiftPackageReference "Packages/StatslyCore" */;
+			productName = StatslyCore;
+		};
+		AA00000100000000000000A2 /* StatslyUpdater */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA00000100000000000000A1 /* XCLocalSwiftPackageReference "Packages/StatslyUpdater" */;
+			productName = StatslyUpdater;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 780F430330B7DBDC00B14CC0 /* Project object */;
+	validationLevel = 1;
+}

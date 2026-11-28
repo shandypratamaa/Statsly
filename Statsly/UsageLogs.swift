@@ -1,0 +1,150 @@
+import AppKit
+import Foundation
+import Observation
+import StatslyCore
+
+/// Long-term records, stored locally in ~/Library/Application Support/Statsly:
+/// - Energy/<yyyy-MM-dd>.json — watt-hours per app per day (kept 30 days)
+/// - BatteryHealth.json — daily maximum capacity and charging habits
+/// - ChargeHistory.json — battery level once a minute over the last day
+///
+/// Fed from every sample; saved once a minute, on day change and at quit.
+@MainActor
+@Observable
+final class UsageLogs {
+    static let keepDays = 30
+    /// Gaps longer than this (sleep, a stalled sampler) are not counted as energy use.
+    static let maxGap: TimeInterval = 30
+
+    private(set) var today: EnergyDay
+    private(set) var health: HealthHistory
+    private(set) var charge: ChargeLog
+    /// Bytes downloaded/uploaded per hour (Settings › Network › Data usage).
+    private(set) var network: NetworkUsage
+
+    @ObservationIgnored private var lastSample: Date?
+    @ObservationIgnored private var lastSave = Date.distantPast
+    @ObservationIgnored private var terminationObserver: NSObjectProtocol?
+
+    static var directory: URL {
+        URL.applicationSupportDirectory.appending(path: "Statsly", directoryHint: .isDirectory)
+    }
+    private static var energyDirectory: URL { directory.appending(path: "Energy", directoryHint: .isDirectory) }
+    private static var healthFile: URL { directory.appending(path: "BatteryHealth.json") }
+    private static var chargeFile: URL { directory.appending(path: "ChargeHistory.json") }
+    private static var networkFile: URL { directory.appending(path: "NetworkUsage.json") }
+
+    /// Days of energy history to keep: "Monitoring history duration" when automatic cleanup is on.
+    static var keepDaysSetting: Int {
+        let d = UserDefaults.standard
+        guard d.bool(forKey: Pref.autoCleanup) else { return 365 }
+        return max(1, d.integer(forKey: Pref.historyRetentionHours) / 24)
+    }
+
+    init() {
+        let key = EnergyDay.key(for: .now)
+        today = Self.loadDay(key) ?? EnergyDay(day: key)
+        health = Self.load(HealthHistory.self, from: Self.healthFile) ?? HealthHistory()
+        charge = Self.load(ChargeLog.self, from: Self.chargeFile) ?? ChargeLog()
+        network = Self.load(NetworkUsage.self, from: Self.networkFile) ?? NetworkUsage()
+        Self.pruneOldDays()
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.save() }
+        }
+    }
+
+    func ingest(_ s: Snapshot) {
+        let now = s.timestamp
+        defer { lastSample = now }
+        let key = EnergyDay.key(for: now)
+        if let b = s.battery {
+            charge.record(.init(time: now, level: b.level, charging: b.state == .charging))
+        }
+        if key != today.day {
+            save()
+            today = Self.loadDay(key) ?? EnergyDay(day: key)
+        }
+        guard let last = lastSample else { return }
+        let seconds = now.timeIntervalSince(last)
+        guard seconds > 0, seconds <= Self.maxGap else { return }
+
+        let d = UserDefaults.standard
+        if d.bool(forKey: Pref.trafficHistory), let n = s.network {
+            network.add(download: d.bool(forKey: Pref.trackDownload) ? n.downloadBytesPerSecond : nil,
+                        upload: d.bool(forKey: Pref.trackUpload) ? n.uploadBytesPerSecond : nil,
+                        seconds: seconds, at: now)
+        }
+
+        if let energy = s.appEnergy {
+            let hour = Calendar.current.component(.hour, from: now)
+            today.add(energy, seconds: seconds, onBattery: s.battery?.state == .discharging, hour: hour)
+        }
+        if let b = s.battery {
+            if let capacity = b.health, health.records.last?.day != key || health.records.last?.maximumCapacity != capacity {
+                health.record(day: key, maximumCapacity: capacity, cycleCount: b.cycleCount)
+            }
+            let onPower = b.state != .discharging
+            let hot = b.state == .charging && (s.thermal?.batteryCelsius ?? 0) >= 35
+            health.addHabits(day: key, seconds: seconds, atFullOnPower: onPower && b.level >= 0.99, chargingHot: hot)
+        }
+        if now.timeIntervalSince(lastSave) >= 60 { save() }
+    }
+
+    /// The last `count` days including today, oldest first. Missing days are skipped.
+    func days(_ count: Int) -> [EnergyDay] {
+        let calendar = Calendar.current
+        return (0..<count).reversed().compactMap { offset -> EnergyDay? in
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: .now) else { return nil }
+            let key = EnergyDay.key(for: date)
+            return key == today.day ? today : Self.loadDay(key)
+        }
+    }
+
+    func save() {
+        lastSave = .now
+        Self.write(today, to: Self.energyDirectory.appending(path: "\(today.day).json"))
+        Self.write(health, to: Self.healthFile)
+        Self.write(charge, to: Self.chargeFile)
+        network.prune(keepHours: max(1, UserDefaults.standard.integer(forKey: Pref.trafficHistoryHours)))
+        Self.write(network, to: Self.networkFile)
+    }
+
+    /// After "Clear monitoring history": start fresh in memory too.
+    func resetAfterClear(includingBatteryHealth: Bool) {
+        today = EnergyDay(day: EnergyDay.key(for: .now))
+        charge = ChargeLog()
+        network = NetworkUsage()
+        if includingBatteryHealth { health = HealthHistory() }
+    }
+
+    // MARK: Files
+
+    private static func loadDay(_ key: String) -> EnergyDay? {
+        load(EnergyDay.self, from: energyDirectory.appending(path: "\(key).json"))
+    }
+
+    private static func load<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    private static func write<T: Encodable>(_ value: T, to url: URL) {
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(value).write(to: url, options: .atomic)
+        } catch {
+            // Logs are optional; the live app keeps working.
+        }
+    }
+
+    private static func pruneOldDays() {
+        guard let cutoff = Calendar.current.date(byAdding: .day, value: -keepDaysSetting, to: .now) else { return }
+        let oldest = EnergyDay.key(for: cutoff)
+        let files = (try? FileManager.default.contentsOfDirectory(at: energyDirectory, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.pathExtension == "json" && file.deletingPathExtension().lastPathComponent < oldest {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+}
