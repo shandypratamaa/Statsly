@@ -28,9 +28,12 @@ test:
 #   make release REPO=you/Statsly  build dist/Statsly-<version>.dmg
 #   make appcast REPO=you/Statsly  sign it for Sparkle and write dist/appcast.xml
 #
-# With a "Developer ID Application" certificate in your Keychain the app is signed with it and
-# the disk image is notarized (credentials stored with notarytool store-credentials). Without one, the app
-# is ad-hoc signed: it runs and updates, but people must click Open Anyway on first launch.
+# Signing, best available first:
+# - "Developer ID Application": signed and notarized (credentials stored with notarytool
+#   store-credentials). Opens without a warning.
+# - "Apple Development": signed with your team, so the app and its widgets share data through
+#   the App Group. People click Open Anyway once on first launch.
+# - Neither: ad-hoc. The app runs and updates, but widgets can't get data (no team, no App Group).
 # ---------------------------------------------------------------------------
 PBX := Statsly.xcodeproj/project.pbxproj
 VERSION := $(shell awk -F' = ' '/MARKETING_VERSION/ {gsub(/;/,"",$$2); print $$2; exit}' $(PBX))
@@ -40,16 +43,23 @@ RELEASE_APP := $(RELEASE_DERIVED)/Build/Products/Release/Statsly.app
 DMG := dist/Statsly-$(VERSION).dmg
 REPO ?= $(shell awk -F' = ' '/STATSLY_GITHUB_REPO/ {gsub(/;/,"",$$2); print $$2; exit}' $(PBX))
 DEVID := $(shell security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/ {print $$2; exit}')
+# A valid (unexpired) Apple Development certificate, by its SHA-1 so an expired one with the
+# same name can't be picked.
+DEVCERT := $(shell security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development/ {print $$2; exit}')
 NOTARY_PROFILE ?= statsly-notary
 SPARKLE_BIN := $(DERIVED)/SourcePackages/artifacts/sparkle/Sparkle/bin
 
-ifeq ($(DEVID),)
-# Ad-hoc: no hardened runtime. Its library validation refuses ad-hoc signed frameworks
-# (Sparkle), so the app would crash at launch. The hardened runtime is only needed for
-# notarization, which the Developer ID path below does.
-SIGN_FLAGS := CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= ENABLE_HARDENED_RUNTIME=NO
-else
+ifneq ($(DEVID),)
+SIGNING := $(DEVID)
 SIGN_FLAGS := CODE_SIGN_IDENTITY="$(DEVID)" CODE_SIGN_STYLE=Manual PROVISIONING_PROFILE_SPECIFIER= OTHER_CODE_SIGN_FLAGS=--timestamp
+else ifneq ($(DEVCERT),)
+SIGNING := Apple Development ($(DEVCERT))
+SIGN_FLAGS := CODE_SIGN_IDENTITY=$(DEVCERT) CODE_SIGN_STYLE=Manual PROVISIONING_PROFILE_SPECIFIER=
+else
+# Ad-hoc: no hardened runtime. Its library validation refuses ad-hoc signed frameworks
+# (Sparkle), so the app would crash at launch.
+SIGNING := ad-hoc
+SIGN_FLAGS := CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= ENABLE_HARDENED_RUNTIME=NO
 endif
 
 check-repo:
@@ -64,13 +74,20 @@ bump:
 	echo "Version $(V) (build $$NEXT)"
 
 release: check-repo
-	@echo "Building Statsly $(VERSION) (build $(BUILD_NUMBER)) for $(REPO), signing: $(if $(DEVID),$(DEVID),ad-hoc)"
+	@echo "Building Statsly $(VERSION) (build $(BUILD_NUMBER)) for $(REPO), signing: $(SIGNING)"
 	xcodebuild -project Statsly.xcodeproj -scheme Statsly -configuration Release \
 		-destination 'generic/platform=macOS' -derivedDataPath "$(RELEASE_DERIVED)" -quiet \
 		STATSLY_GITHUB_REPO=$(REPO) $(SIGN_FLAGS) clean build
 	@/usr/libexec/PlistBuddy -c 'Print :StatslyGitHubRepo' "$(RELEASE_APP)/Contents/Info.plist" | grep -qx "$(REPO)" \
 		|| (echo "Update feed repository missing from the build"; exit 1)
 	codesign --verify --deep --strict "$(RELEASE_APP)"
+ifneq ($(SIGNING),ad-hoc)
+	@# Widgets read the app's data through the App Group: both must carry it.
+	@for b in "$(RELEASE_APP)" "$(RELEASE_APP)/Contents/PlugIns/StatslyWidgetExtension.appex"; do \
+		codesign -d --entitlements - "$$b" 2>/dev/null | grep -q '\.statsly' \
+			|| { echo "App Group missing in $$b: widgets would show sample data"; exit 1; }; \
+	done
+endif
 	@# Launch test: the binary must load all its frameworks (Sparkle) and run.
 	"$(RELEASE_APP)/Contents/MacOS/Statsly" --print-snapshot >/dev/null \
 		|| (echo "Release build failed to launch"; exit 1)
