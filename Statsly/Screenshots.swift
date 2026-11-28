@@ -176,20 +176,27 @@ enum Screenshots {
         let previousPage = UserDefaults.standard.string(forKey: "dashboardPage")
         UserDefaults.standard.set(VisualStyle.chip3D.rawValue, forKey: SettingsKey.visualStyle)
         UserDefaults.standard.set(DashboardPage.overview.rawValue, forKey: "dashboardPage")
-        func variant(_ chip: String, _ model: String, fans: [Fan], battery: Bool = true) -> (Snapshot, HardwareReport) {
-            var snap = Snapshot.hot
-            snap.thermal?.fans = fans
-            if !battery { snap.battery = nil }
-            var report = HardwareReport.mock
-            report.chipName = chip
-            report.modelName = model
-            return (snap, report)
+        /// A busy Mac of this model with its real specs (cores, GPU, memory) everywhere.
+        func variant(_ mac: PlaygroundMac, fanRPM: Double) -> (Snapshot, HardwareReport) {
+            let hot = Snapshot.hot
+            var config = PlaygroundConfig()
+            config.mac = mac
+            config.cpuLoad = hot.cpu?.totalLoad ?? 0.9
+            config.gpuLoad = hot.gpu?.utilization ?? 0.7
+            config.memoryUsed = hot.memory?.usedFraction ?? 0.65
+            config.cpuCelsius = hot.thermal?.cpuCelsius ?? 95
+            config.gpuCelsius = hot.thermal?.gpuCelsius ?? 88
+            config.thermalState = hot.thermal?.state ?? .serious
+            config.fanRPM = fanRPM
+            config.systemWatts = hot.power?.systemWatts ?? 40
+            var snap = config.apply(to: hot)
+            snap.processes = hot.processes
+            return (snap, config.hardware(base: .mock))
         }
         let variants: [(String, (Snapshot, HardwareReport))] = [
-            ("overview-3d-pro", variant("Apple M4", "MacBook Pro", fans: [Fan(id: 0, rpm: 3_400, minRPM: 2_300, maxRPM: 6_500)])),
-            ("overview-3d-max", variant("Apple M4 Max", "MacBook Pro", fans: [Fan(id: 0, rpm: 3_900, minRPM: 1_200, maxRPM: 6_000),
-                                                                               Fan(id: 1, rpm: 3_950, minRPM: 1_200, maxRPM: 6_000)])),
-            ("overview-3d-air", variant("Apple M3", "MacBook Air", fans: [])),
+            ("overview-3d-pro", variant(.pro14M4, fanRPM: 3_400)),
+            ("overview-3d-max", variant(.pro16M4Max, fanRPM: 3_900)),
+            ("overview-3d-air", variant(.air13M3, fanRPM: 0)),
         ]
         for (name, v) in variants {
             save(DashboardView(snapshot: v.0, history: sampleHistory(from: v.0), modelName: v.1.modelName, hardware: v.1)
@@ -209,11 +216,7 @@ enum Screenshots {
         save(panel(MenuBarView(snapshot: .mock, topSuggestion: suggestions.first), width: 340), "popover", in: directory)
         // Menu bar popover with the live 3D MacBook (two-fan M4 Max).
         UserDefaults.standard.set(VisualStyle.chip3D.rawValue, forKey: SettingsKey.visualStyle)
-        var maxReport = HardwareReport.mock
-        maxReport.chipName = "Apple M4 Max"
-        maxReport.modelName = "MacBook Pro"
-        var maxSnap = Snapshot.hot
-        maxSnap.thermal?.fans = [Fan(id: 0, rpm: 3_900, minRPM: 1_200, maxRPM: 6_000), Fan(id: 1, rpm: 3_950, minRPM: 1_200, maxRPM: 6_000)]
+        let (maxSnap, maxReport) = variant(.pro16M4Max, fanRPM: 3_900)
         save(panel(MenuBarView(snapshot: maxSnap, hardware: maxReport), width: 340), "popover-3d", in: directory)
         UserDefaults.standard.set(previousStyle, forKey: SettingsKey.visualStyle)
         // Themes: the dashboard and welcome screen in Sunset and Ocean.
