@@ -1,4 +1,5 @@
 import AppKit
+import DiskArbitration
 import Foundation
 import UniformTypeIdentifiers
 import UserNotifications
@@ -129,19 +130,31 @@ nonisolated struct ExternalDrive: Identifiable, Sendable {
 
     var usedFraction: Double { total == 0 ? 0 : 1 - Double(available) / Double(total) }
 
-    /// Mounted volumes other than the startup disk (USB, Thunderbolt, SD cards, disk images).
+    /// Mounted drives other than the startup disk (USB, Thunderbolt, SD cards). Opened disk
+    /// images (.dmg installers) mount like drives too, but aren't drives, so they're left out.
     static func read() -> [ExternalDrive] {
         let keys: [URLResourceKey] = [.volumeNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey,
                                       .volumeIsInternalKey, .volumeIsRemovableKey, .volumeIsBrowsableKey]
         let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
+        let session = DASessionCreate(kCFAllocatorDefault)
         return urls.compactMap { url in
             guard url.path != "/", let v = try? url.resourceValues(forKeys: Set(keys)),
                   v.volumeIsBrowsable == true, v.volumeIsInternal != true,
+                  !isDiskImage(url, session: session),
                   let total = v.volumeTotalCapacity, total > 0 else { return nil }
             return ExternalDrive(url: url, name: v.volumeName ?? url.lastPathComponent, total: UInt64(total),
                                  available: UInt64(max(v.volumeAvailableCapacity ?? 0, 0)),
                                  isRemovable: v.volumeIsRemovable ?? false)
         }
+    }
+
+    /// True for volumes backed by a disk image: Disk Arbitration reports their device model as
+    /// "Disk Image" (an opened .dmg, or a sparse bundle).
+    static func isDiskImage(_ url: URL, session: DASession?) -> Bool {
+        guard let session, let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, url as CFURL),
+              let info = DADiskCopyDescription(disk) as? [CFString: Any] else { return false }
+        let model = (info[kDADiskDescriptionDeviceModelKey] as? String)?.trimmingCharacters(in: .whitespaces)
+        return model == "Disk Image"
     }
 }
 
