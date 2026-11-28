@@ -12,7 +12,7 @@ Statsly only reads and explains. It never changes settings, never controls fans 
 
 ## Install
 
-1. Download **Statsly-x.y.dmg** from the [latest release](../../releases/latest).
+1. Download **Statsly-x.y.dmg** from the [latest release](../../releases/latest). That's the only file you need. You don't need to download `appcast.xml`: Statsly reads it by itself to check for updates.
 2. Open it and drag **Statsly** into **Applications**.
 3. Open Statsly from Applications.
 
