@@ -44,7 +44,10 @@ NOTARY_PROFILE ?= statsly-notary
 SPARKLE_BIN := $(DERIVED)/SourcePackages/artifacts/sparkle/Sparkle/bin
 
 ifeq ($(DEVID),)
-SIGN_FLAGS := CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+# Ad-hoc: no hardened runtime. Its library validation refuses ad-hoc signed frameworks
+# (Sparkle), so the app would crash at launch. The hardened runtime is only needed for
+# notarization, which the Developer ID path below does.
+SIGN_FLAGS := CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= ENABLE_HARDENED_RUNTIME=NO
 else
 SIGN_FLAGS := CODE_SIGN_IDENTITY="$(DEVID)" CODE_SIGN_STYLE=Manual PROVISIONING_PROFILE_SPECIFIER= OTHER_CODE_SIGN_FLAGS=--timestamp
 endif
@@ -68,6 +71,9 @@ release: check-repo
 	@/usr/libexec/PlistBuddy -c 'Print :StatslyGitHubRepo' "$(RELEASE_APP)/Contents/Info.plist" | grep -qx "$(REPO)" \
 		|| (echo "Update feed repository missing from the build"; exit 1)
 	codesign --verify --deep --strict "$(RELEASE_APP)"
+	@# Launch test: the binary must load all its frameworks (Sparkle) and run.
+	"$(RELEASE_APP)/Contents/MacOS/Statsly" --print-snapshot >/dev/null \
+		|| (echo "Release build failed to launch"; exit 1)
 	mkdir -p dist
 	scripts/make-dmg.sh "$(RELEASE_APP)" "$(DMG)"
 ifneq ($(DEVID),)
