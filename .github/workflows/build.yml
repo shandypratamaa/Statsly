@@ -1,24 +1,20 @@
-name: Build
+name: Tests
 
+# Runs the StatslyCore unit tests on every push and pull request. The app itself needs a newer
+# Xcode than GitHub's Mac runners have, so it is built and released on the developer's Mac.
 on:
   push:
     branches: [main]
   pull_request:
 
 jobs:
-  build:
+  test:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Show Swift version
+        run: swift --version
 
       - name: Test StatslyCore
         run: swift test --package-path Packages/StatslyCore
-
-      - name: Build app (unsigned)
-        run: >
-          xcodebuild -project Statsly.xcodeproj -scheme Statsly
-          -configuration Debug -destination 'platform=macOS'
-          CODE_SIGNING_ALLOWED=NO build
