@@ -2,140 +2,176 @@ import AppKit
 import SwiftUI
 import StatslyCore
 
-/// The always-visible menu bar item. Kept narrow: notch Macs hide overflowing items.
-struct MenuBarLabel: View {
-    let sampler: Sampler
-    @AppStorage(SettingsKey.menuBarLabel) private var mode = SettingsDefaults.menuBarLabel
-    @AppStorage(Pref.menuNetworkSpeed) private var networkSpeed = false
+// iStat Menus-style menu bar: up to 8 items, each one reading in its own style, or all of them
+// merged into one item (Settings › Menu Bar). Menu bar labels only render Text and Image, so
+// every item is drawn to an image, and only redrawn when what it shows changes.
+
+/// What the menu bar items show right now, keyed by item id.
+struct MenuBarState: Equatable {
+    static let historyPoints = 30
+    var readings: [String: MenuBarReading] = [:]
+    /// 0…1 values, oldest first, for graph-style items.
+    var history: [String: [Double]] = [:]
+}
+
+extension MenuBarLayout {
+    /// The saved layout; first time, converted from the older "Menu bar shows" settings.
+    nonisolated static var current: MenuBarLayout {
+        let d = UserDefaults.standard
+        if let saved = decode(d.string(forKey: Pref.menuBarLayout)) { return saved }
+        return migrated(mode: d.string(forKey: SettingsKey.menuBarLabel),
+                        stats: d.string(forKey: SettingsKey.menuBarStats).map(MenuBarStat.decode) ?? MenuBarStat.defaultSelection,
+                        networkSpeed: d.bool(forKey: Pref.menuNetworkSpeed),
+                        networkFormat: d.string(forKey: Pref.menuNetworkFormat))
+    }
+
+    /// Something in the menu bar changes with the readings (not only the Statsly icon).
+    nonisolated var isLive: Bool { visibleItems.contains { $0.module != .statsly } }
+
+    /// Items per menu bar slot: one each, or all of them in slot 0 when combined.
+    func slots() -> [[MenuBarItemConfig]] {
+        combined ? [visibleItems] : visibleItems.map { [$0] }
+    }
+}
+
+// MARK: - Drawing
+
+/// One item as SwiftUI (also used for the settings preview).
+struct MenuBarItemView: View {
+    let item: MenuBarItemConfig
+    let reading: MenuBarReading?
+    var history: [Double] = []
+    /// Template drawing uses black (the menu bar recolours it); the preview uses the real colour.
+    var ink: Color = .black
+
+    private static let valueFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular)
+
+    private var valueWidth: CGFloat {
+        (item.module.widthTemplate(network: item.network) as NSString).size(withAttributes: [.font: Self.valueFont]).width + 1
+    }
+
+    /// Green → yellow → red by level (reversed for battery), when "colour by level" is on.
+    private var levelColor: Color {
+        guard item.colored, let f = reading?.fraction else { return ink }
+        return GaugeColorScale.heat.color(at: reading?.highIsGood == true ? 1 - f : f)
+    }
 
     var body: some View {
-        if networkSpeed && mode != .stats && !sampler.menuBarStatsText.isEmpty {
-            Image(nsImage: StatsLabelImage.image(for: sampler.menuBarStatsText))
-                .accessibilityLabel(StatsLabelImage.spoken(sampler.menuBarStatsText))
-        } else {
-            modeLabel
-        }
-    }
-
-    @ViewBuilder
-    private var modeLabel: some View {
-        switch mode {
-        case .icon:
-            Image(systemName: "gauge.with.dots.needle.33percent")
-                .accessibilityLabel("Statsly")
-        case .cpuPercent:
-            // Reads only `menuBarCPUText`, which changes only when the shown value does.
-            // One cached image redraws cheaper than an Image + Text stack.
-            Image(nsImage: TextLabelImage.image(for: sampler.menuBarCPUText))
-                .accessibilityLabel("CPU \(sampler.menuBarCPUText)")
-        case .sparkline:
-            Image(nsImage: SparklineImage.make(sampler.cpuTrend(SparklineImage.points)))
-                .accessibilityLabel("CPU \(sampler.menuBarCPUText)")
-        case .stats:
-            Image(nsImage: StatsLabelImage.image(for: sampler.menuBarStatsText))
-                .accessibilityLabel(StatsLabelImage.spoken(sampler.menuBarStatsText))
-        }
-    }
-}
-
-/// "cpu icon + 42%" drawn once per distinct string and cached (at most ~102 entries).
-@MainActor
-enum TextLabelImage {
-    private static var cache: [String: NSImage] = [:]
-
-    static func image(for text: String) -> NSImage {
-        if let cached = cache[text] { return cached }
-        let content = HStack(spacing: 2) {
-            Image(systemName: "cpu")
-            // Fixed width so the item doesn't jiggle between "9%" and "100%".
-            Text(text)
-                .monospacedDigit()
-                .frame(width: 34, alignment: .leading)
-        }
-        .font(.system(size: 13))
-        .foregroundStyle(.black)
-
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
-        let image = renderer.nsImage ?? NSImage(size: NSSize(width: 50, height: 16))
-        image.isTemplate = true
-        cache[text] = image
-        return image
-    }
-}
-
-/// "Custom stats": icon + value pairs drawn as one template image, cached per distinct string.
-/// Each value has a fixed width (its stat's widest text) so the item doesn't jiggle.
-@MainActor
-enum StatsLabelImage {
-    private static var cache: [String: NSImage] = [:]
-
-    /// "stat|value" or "stat|value|symbol" (symbol overrides the stat's icon).
-    private static func items(_ text: String) -> [(MenuBarStat, String, String)] {
-        text.split(separator: ";").compactMap { pair in
-            let parts = pair.split(separator: "|", maxSplits: 2).map(String.init)
-            guard parts.count >= 2, let stat = MenuBarStat(rawValue: parts[0]) else { return nil }
-            return (stat, parts[1], parts.count == 3 ? parts[2] : stat.symbol)
-        }
-    }
-
-    static func spoken(_ text: String) -> String {
-        items(text).map { "\($0.0.title) \($0.1)" }.joined(separator: ", ")
-    }
-
-    static func image(for text: String) -> NSImage {
-        if let cached = cache[text] { return cached }
-        if cache.count > 400 { cache.removeAll() }
-        let items = items(text)
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-        let content = HStack(spacing: 7) {
-            if items.isEmpty {
-                Image(systemName: "gauge.with.dots.needle.33percent")
-            }
-            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                HStack(spacing: 2) {
-                    Image(systemName: item.2)
-                        .font(.system(size: 11))
-                    Text(item.1)
-                        .monospacedDigit()
-                        .frame(width: ((item.1.contains("↑") ? "↓999K ↑999K" : item.0.widthTemplate) as NSString)
-                            .size(withAttributes: [.font: font]).width + 1, alignment: .leading)
+        Group {
+            switch item.style {
+            case .icon:
+                Image(systemName: item.module.symbol).font(.system(size: 14))
+            case .value:
+                valueText
+            case .iconValue:
+                HStack(spacing: 3) {
+                    Image(systemName: item.module.symbol).font(.system(size: 11))
+                    valueText
+                }
+            case .twoLine:
+                VStack(alignment: .leading, spacing: -2) {
+                    Text(item.module.shortLabel).font(.system(size: 7.5, weight: .bold)).opacity(0.75)
+                    Text(reading?.text ?? "–").font(.system(size: 10.5, weight: .semibold)).monospacedDigit()
+                        .foregroundStyle(levelColor)
+                        .frame(width: max(valueWidth - 6, 22), alignment: .leading)
+                }
+            case .bar:
+                HStack(spacing: 3) {
+                    Image(systemName: item.module.symbol).font(.system(size: 10))
+                    ZStack(alignment: .bottom) {
+                        RoundedRectangle(cornerRadius: 1.5).strokeBorder(ink.opacity(0.5), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 1.5).fill(levelColor)
+                            .frame(height: 14 * (reading?.fraction ?? 0))
+                    }
+                    .frame(width: 6, height: 14)
+                    if item.showValue { valueText }
+                }
+            case .graph:
+                HStack(spacing: 3) {
+                    ZStack {
+                        SparklineShape(values: history, capacity: MenuBarState.historyPoints, closed: true)
+                            .fill(levelColor.opacity(0.35))
+                        SparklineShape(values: history, capacity: MenuBarState.historyPoints, closed: false)
+                            .stroke(levelColor, style: StrokeStyle(lineWidth: 1.25, lineJoin: .round))
+                    }
+                    .frame(width: 30, height: 14)
+                    if item.showValue { valueText }
+                }
+            case .ring:
+                HStack(spacing: 3) {
+                    ZStack {
+                        Circle().stroke(ink.opacity(0.3), lineWidth: 2.5)
+                        Circle().trim(from: 0, to: reading?.fraction ?? 0)
+                            .stroke(levelColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    .frame(width: 13, height: 13)
+                    if item.showValue { valueText }
                 }
             }
         }
-        .font(.system(size: 12))
-        .foregroundStyle(.black)
+        .foregroundStyle(ink)
+        .frame(height: 18)
+    }
 
+    private var valueText: some View {
+        Text(reading?.text ?? "–")
+            .font(.system(size: 12))
+            .monospacedDigit()
+            .foregroundStyle(levelColor)
+            // Fixed width so the item doesn't jiggle between "9%" and "100%".
+            .frame(width: valueWidth, alignment: .leading)
+    }
+}
+
+/// Draws one menu bar slot to an image, cached per distinct content.
+@MainActor
+enum MenuBarImage {
+    private static var cache: [Int: NSImage] = [:]
+
+    static func make(_ items: [MenuBarItemConfig], state: MenuBarState) -> NSImage {
+        var hasher = Hasher()
+        for item in items {
+            hasher.combine(item)
+            hasher.combine(state.readings[item.id]?.text)
+            hasher.combine(state.readings[item.id].map { Int(($0.fraction ?? 0) * 40) })
+            if item.style == .graph { hasher.combine(state.history[item.id]?.map { Int($0 * 30) }) }
+        }
+        let key = hasher.finalize()
+        if let cached = cache[key] { return cached }
+        if cache.count > 300 { cache.removeAll() }
+
+        let content = HStack(spacing: 8) {
+            ForEach(items) { item in
+                MenuBarItemView(item: item, reading: state.readings[item.id], history: state.history[item.id] ?? [])
+            }
+        }
         let renderer = ImageRenderer(content: content)
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
-        let image = renderer.nsImage ?? NSImage(size: NSSize(width: 40, height: 16))
-        image.isTemplate = true
-        cache[text] = image
+        let image = renderer.nsImage ?? NSImage(size: NSSize(width: 22, height: 16))
+        // Template images follow the menu bar's light/dark appearance. Colour-by-level items
+        // keep their colours, so the image can't be a template then.
+        image.isTemplate = !items.contains { $0.colored && $0.style != .icon }
+        cache[key] = image
         return image
     }
 }
 
-/// Menu bar labels only render Text and Image, so the sparkline is drawn to a template image.
-@MainActor
-enum SparklineImage {
-    static let points = 30
-    static let size = CGSize(width: 34, height: 16)
+/// The label of menu bar slot `index`.
+struct MenuBarSlotLabel: View {
+    let sampler: Sampler
+    let index: Int
+    let layout: MenuBarLayout
 
-    static func make(_ values: [Double]) -> NSImage {
-        let content = ZStack {
-            SparklineShape(values: values, capacity: points, closed: true)
-                .fill(.black.opacity(0.35))
-            SparklineShape(values: values, capacity: points, closed: false)
-                .stroke(.black, style: StrokeStyle(lineWidth: 1.25, lineJoin: .round))
+    var body: some View {
+        let slots = layout.slots()
+        if slots.indices.contains(index) {
+            let items = slots[index]
+            Image(nsImage: MenuBarImage.make(items, state: sampler.menuBar))
+                .accessibilityLabel(items.map { item in
+                    "\(item.module.title) \(sampler.menuBar.readings[item.id]?.text ?? "")"
+                }.joined(separator: ", "))
         }
-        .frame(width: size.width, height: size.height)
-
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
-        let image = renderer.nsImage ?? NSImage(size: size)
-        // Template images follow the menu bar's light/dark appearance.
-        image.isTemplate = true
-        return image
     }
 }
 
@@ -165,10 +201,4 @@ nonisolated struct SparklineShape: Shape {
         }
         return path
     }
-}
-
-#Preview("Sparkline") {
-    let values = (0..<30).map { 0.3 + 0.25 * sin(Double($0) / 3) }
-    return Image(nsImage: SparklineImage.make(values))
-        .padding()
 }

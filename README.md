@@ -48,7 +48,7 @@ Requires macOS 15.6 or later on an Apple Silicon Mac.
 - **Storage:** a live breakdown of what fills your disk, external drives, and a **Junk finder** for old screenshots, unused PDFs and images, and leftover installers. You choose which folders it looks in, and nothing is removed unless you move it to the Trash yourself.
 - **Network:** live speeds and usage history.
 - **Sessions:** record a game, render or export, then replay how your Mac handled it.
-- **Menu bar:** CPU, temperatures, network or custom stats in the menu bar, and the live 3D MacBook in the popover.
+- **Menu bar, your way:** up to 8 items (CPU, GPU, memory, CPU/GPU temperature, fans, network, disk, battery, power), each as a value, icon + value, label over value, bar, graph or ring, optionally colour-coded. Reorder by dragging, or combine them into one item. Each item opens its own dropdown with a 2-minute graph, details and top apps. Presets included (Settings › Menu Bar).
 - **Control Center** (macOS 26): live controls for temperature and fan, CPU, memory, battery, network and free space, plus Record session and Weekly report. Control Center › Edit Controls › Statsly.
 - **Share card:** turn your 3D Mac and its stats (and this week's highlights) into an image to post. Never includes your serial number or network details.
 - **Desktop widgets:** 16 designs in small, medium and large. Right-click the desktop › Edit Widgets… › search "Statsly".
@@ -58,6 +58,10 @@ Requires macOS 15.6 or later on an Apple Silicon Mac.
 | Menu bar | Widgets |
 |---|---|
 | ![Menu bar popover](docs/screenshots/popover-3d.png) | ![Widgets](docs/screenshots/widgets.png) |
+
+| Menu bar editor | CPU dropdown |
+|---|---|
+| ![Menu bar settings](docs/screenshots/settings-menubar.png) | ![CPU dropdown](docs/screenshots/menubar-dropdown-cpu.png) |
 
 | Weekly report | Share card |
 |---|---|

@@ -563,3 +563,41 @@ struct PlaygroundTests {
         #expect(abs(reach.timeIntervalSince(now) / 86_400 / 7 - 296) < 1)
     }
 }
+
+@Suite struct MenuBarLayoutTests {
+    @Test func roundTripAndFallback() {
+        let layout = MenuBarLayout.presets[1].layout
+        #expect(MenuBarLayout.decode(layout.encoded()) == layout)
+        var off = layout
+        for i in off.items.indices { off.items[i].enabled = false }
+        #expect(off.visibleItems.map(\.module) == [.statsly])
+        #expect(MenuBarLayout(items: Array(repeating: MenuBarItemConfig(module: .cpu, style: .value), count: 12)).items.count == 8)
+    }
+
+    @Test func styleIsValidForModule() {
+        #expect(MenuBarItemConfig(module: .network, style: .ring).style == .value)
+        #expect(MenuBarItemConfig(module: .statsly, style: .graph).style == .icon)
+        #expect(MenuBarItemConfig(module: .cpu, style: .ring).style == .ring)
+    }
+
+    @Test func migratesOldSettings() {
+        let stats = MenuBarLayout.migrated(mode: "stats", stats: [.cpu, .temperature], networkSpeed: true, networkFormat: "down")
+        #expect(stats.combined)
+        #expect(stats.items.map(\.module) == [.cpu, .cpuTemp, .network])
+        #expect(stats.items.last?.network == .down)
+        #expect(MenuBarLayout.migrated(mode: "cpuPercent", stats: [], networkSpeed: false, networkFormat: nil).items.map(\.module) == [.cpu])
+        #expect(MenuBarLayout.migrated(mode: "icon", stats: [], networkSpeed: false, networkFormat: nil).items.map(\.module) == [.statsly])
+    }
+
+    @Test func readings() {
+        let s = Snapshot.mock
+        let cpu = MenuBarModule.cpu.reading(s)
+        #expect(cpu.text != nil && cpu.fraction != nil)
+        #expect(MenuBarModule.battery.reading(s).highIsGood)
+        let hot = MenuBarModule.cpuTemp.reading(s, fahrenheit: true)
+        #expect(hot.text?.hasSuffix("°") == true)
+        var none = s
+        none.thermal?.fans = []
+        #expect(MenuBarModule.fan.reading(none).text == nil)
+    }
+}

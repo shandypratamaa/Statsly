@@ -18,6 +18,7 @@ struct StatslyApp: App {
     @StateObject private var updater = AppUpdater(feedURL: UpdateFeed.url)
     /// Settings › System › Enable menu bar integration.
     @AppStorage(Pref.menuBarEnabled) private var menuBarEnabled = true
+    @AppStorage(Pref.menuBarLayout) private var menuBarLayoutJSON = ""
 
     init() {
         Pref.register()
@@ -157,13 +158,16 @@ struct StatslyApp: App {
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
 
-        MenuBarExtra(isInserted: Binding(get: { launch.menuBarShown && menuBarEnabled },
-                                         set: { launch.menuBarShown = $0 })) {
-            LivePopover(sampler: sampler, hardware: hardware)
-        } label: {
-            MenuBarLabel(sampler: sampler)
-        }
-        .menuBarExtraStyle(.window)
+        // Menu bar items (Settings › Menu Bar). Scenes can't be created in a loop, so there are
+        // eight fixed slots; each shows the item at its position in the user's order.
+        menuBarSlot(0)
+        menuBarSlot(1)
+        menuBarSlot(2)
+        menuBarSlot(3)
+        menuBarSlot(4)
+        menuBarSlot(5)
+        menuBarSlot(6)
+        menuBarSlot(7)
 
         Settings {
             // Statsly › Settings… (⌘,): the same settings as the dashboard page.
@@ -175,6 +179,67 @@ struct StatslyApp: App {
             .environment(\.playground, playground)
             .modifier(PauseAnimationsWhenInactive())
         }
+    }
+}
+
+extension StatslyApp {
+    private var menuBarLayout: MenuBarLayout {
+        MenuBarLayout.decode(menuBarLayoutJSON) ?? .current
+    }
+
+    private func menuBarSlot(_ index: Int) -> some Scene {
+        MenuBarExtra(isInserted: Binding(
+            get: { launch.menuBarShown && menuBarEnabled && index < menuBarLayout.slots().count },
+            set: { inserted in
+                // Slot 0 going away (e.g. ⌘-dragged out) hides the whole menu bar, as before.
+                if index == 0 { launch.menuBarShown = inserted }
+            })) {
+            MenuBarSlotContent(sampler: sampler, hardware: hardware, index: index, layout: menuBarLayout)
+        } label: {
+            MenuBarSlotLabel(sampler: sampler, index: index, layout: menuBarLayout)
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+/// What a menu bar slot opens: the item's own dropdown, or the full Statsly popover for the
+/// Statsly icon and for all items combined into one.
+private struct MenuBarSlotContent: View {
+    let sampler: Sampler
+    let hardware: HardwareStore
+    let index: Int
+    let layout: MenuBarLayout
+
+    var body: some View {
+        let slots = layout.slots()
+        if slots.indices.contains(index), slots[index].count == 1, let item = slots[index].first, item.module != .statsly {
+            LiveModuleDropdown(sampler: sampler, hardware: hardware, module: item.module, id: "dropdown\(index)")
+        } else {
+            LivePopover(sampler: sampler, hardware: hardware)
+        }
+    }
+}
+
+/// A module dropdown that reads the sampler only while open.
+private struct LiveModuleDropdown: View {
+    let sampler: Sampler
+    let hardware: HardwareStore
+    let module: MenuBarModule
+    let id: String
+    @State private var isOpen = false
+
+    var body: some View {
+        ModuleDropdown(module: module, snapshot: isOpen ? sampler.latest : nil,
+                       history: isOpen ? Array(sampler.history.elements.suffix(60)) : [], hardware: hardware.report)
+            .onAppear {
+                isOpen = true
+                sampler.setLive(id, true)
+                hardware.loadIfNeeded()
+            }
+            .onDisappear {
+                isOpen = false
+                sampler.setLive(id, false)
+            }
     }
 }
 

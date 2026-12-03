@@ -63,6 +63,9 @@ nonisolated enum Pref {
     /// Storage › Junk finder: locations switched off (comma-separated JunkLocation raw values).
     static let junkExcluded = "storage.junkExcluded"
 
+    /// Menu bar items (MenuBarLayout as JSON). Missing: converted from the older settings.
+    static let menuBarLayout = "menuBar.layout"
+
     /// Colour theme (AppTheme raw value).
     static let theme = "appearance.theme"
 

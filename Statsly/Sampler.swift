@@ -69,12 +69,10 @@ final class Sampler {
     /// Disk read/write and network down/up rates for the Storage and Network charts (1 h at 1 s).
     private(set) var diskHistory = History<RatePoint>(capacity: Sampler.capacity(3_600))
     private(set) var networkHistory = History<RatePoint>(capacity: Sampler.capacity(3_600))
-    /// Menu bar CPU text. Set only when it changes: each menu bar redraw costs AppKit
-    /// a snapshot per display (`NSStatusItem _updateReplicants`), so skipping identical
-    /// redraws is the main self-cost saving for the text label.
-    private(set) var menuBarCPUText = "–"
-    /// "Custom stats" label: "cpu|12%;thermometer.medium|54°", set only when it changes.
-    private(set) var menuBarStatsText = ""
+    /// What the menu bar items show (Settings › Menu Bar). Set only when something visible
+    /// changes: each menu bar redraw costs AppKit a snapshot per display, so skipping
+    /// identical redraws is the main self-cost saving for the menu bar.
+    private(set) var menuBar = MenuBarState()
     /// Current suggestions, most severe first. Set only when they change.
     private(set) var suggestions: [Suggestion] = []
     @ObservationIgnored private var engine = InsightEngine()
@@ -127,7 +125,7 @@ final class Sampler {
         let wasEmpty = liveViews.isEmpty
         if isLive { liveViews.insert(id) } else { liveViews.remove(id) }
         // Becoming visible: restart so the view gets data now, not after a slow tick.
-        if isLive, wasEmpty, UserDefaults.standard.menuBarLabel == .icon || !Pref.flag(Pref.menuBarEnabled) { start() }
+        if isLive, wasEmpty, !MenuBarLayout.current.isLive || !Pref.flag(Pref.menuBarEnabled) { start() }
     }
 
     /// Starts recording every sample to a session file (sampling at the live rate meanwhile).
@@ -164,7 +162,7 @@ final class Sampler {
         if defaults.bool(forKey: Pref.lowPowerMonitoring), latest?.battery?.state == .discharging {
             base = max(base, 5)
         }
-        let labelIsLive = defaults.menuBarLabel != .icon && defaults.bool(forKey: Pref.menuBarEnabled)
+        let labelIsLive = MenuBarLayout.current.isLive && defaults.bool(forKey: Pref.menuBarEnabled)
         if labelIsLive || !liveViews.isEmpty { return base }
         if !defaults.bool(forKey: Pref.backgroundMonitoring) { return .infinity }
         let background = defaults.bool(forKey: Pref.reduceBackgroundCPU) ? 15 : SettingsDefaults.backgroundInterval
@@ -183,33 +181,7 @@ final class Sampler {
         if let n = snapshot.network, let d = n.downloadBytesPerSecond, let u = n.uploadBytesPerSecond {
             networkHistory.append(RatePoint(date: snapshot.timestamp, first: d, second: u))
         }
-        if let cpu = snapshot.cpu {
-            let text = Format.percent(cpu.totalLoad)
-            if text != menuBarCPUText { menuBarCPUText = text }
-        }
-        let d = UserDefaults.standard
-        let showNetwork = d.bool(forKey: Pref.menuNetworkSpeed) && d.bool(forKey: Pref.networkEnabled)
-        if d.menuBarLabel == .stats || showNetwork {
-            let fahrenheit = d.string(forKey: SettingsKey.temperatureUnit) == TemperatureUnit.fahrenheit.rawValue
-            var stats: [MenuBarStat] = switch d.menuBarLabel {
-            case .stats: d.menuBarStats
-            case .cpuPercent: [.cpu]
-            default: []
-            }
-            if showNetwork, !stats.contains(.network) { stats.append(.network) }
-            let format = d.string(forKey: Pref.menuNetworkFormat) ?? "both"
-            let text = stats.compactMap { stat -> String? in
-                guard let value = stat.text(snapshot, fahrenheit: fahrenheit, networkFormat: format) else { return nil }
-                // Activity indicator: a filled icon while traffic is above 50 KB/s.
-                if stat == .network, d.bool(forKey: Pref.menuNetworkActivity), let n = snapshot.network {
-                    let busy = (n.downloadBytesPerSecond ?? 0) + (n.uploadBytesPerSecond ?? 0) > 50_000
-                    return "network|\(value)|\(busy ? "arrow.up.arrow.down.circle.fill" : "arrow.up.arrow.down.circle")"
-                }
-                return "\(stat.rawValue)|\(value)"
-            }
-            .joined(separator: ";")
-            if text != menuBarStatsText { menuBarStatsText = text }
-        }
+        updateMenuBar(snapshot)
         if let recorder {
             do {
                 try recorder.append(snapshot)
@@ -224,6 +196,24 @@ final class Sampler {
         let fresh = engine.evaluate(snapshot)
         if fresh != suggestions { suggestions = fresh }
         shareWithWidget(snapshot)
+    }
+
+    /// Readings and short histories for the menu bar items, from the current layout.
+    private func updateMenuBar(_ snapshot: Snapshot) {
+        let layout = MenuBarLayout.current
+        let fahrenheit = UserDefaults.standard.string(forKey: SettingsKey.temperatureUnit) == TemperatureUnit.fahrenheit.rawValue
+        var next = MenuBarState()
+        for item in layout.visibleItems where item.module != .statsly {
+            let reading = item.module.reading(snapshot, fahrenheit: fahrenheit, network: item.network)
+            next.readings[item.id] = reading
+            if item.style == .graph {
+                var trail = menuBar.history[item.id] ?? []
+                trail.append(reading.fraction ?? 0)
+                if trail.count > MenuBarState.historyPoints { trail.removeFirst(trail.count - MenuBarState.historyPoints) }
+                next.history[item.id] = trail
+            }
+        }
+        if next != menuBar { menuBar = next }
     }
 
     /// Writes the snapshot (without private details) to the App Group and asks WidgetKit

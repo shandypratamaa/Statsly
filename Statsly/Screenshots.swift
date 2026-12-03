@@ -160,6 +160,18 @@ enum Screenshots {
                     .foregroundStyle(.white)
                     .environment(\.colorScheme, .dark), "settings-\(tab)", in: directory)
         }
+        // Settings › Menu Bar with the Classic preset (then the user's own layout is put back).
+        let previousLayout = UserDefaults.standard.string(forKey: Pref.menuBarLayout)
+        UserDefaults.standard.set(MenuBarLayout.presets[1].layout.encoded(), forKey: Pref.menuBarLayout)
+        UserDefaults.standard.set("menuBar", forKey: "settingsTab")
+        save(ScrollView { SettingsPageView(snapshot: .mock).padding(28) }
+                .frame(width: 1240, height: 1300)
+                .background(Theme.background)
+                .foregroundStyle(.white)
+                .environment(\.colorScheme, .dark), "settings-menubar", in: directory)
+        UserDefaults.standard.set(previousLayout, forKey: Pref.menuBarLayout)
+        save(panel(ModuleDropdown(module: .cpu, snapshot: .hot, history: sampleHistory(from: .hot)), width: 300), "menubar-dropdown-cpu", in: directory)
+        save(panel(ModuleDropdown(module: .battery, snapshot: .mock, history: sampleHistory()), width: 300), "menubar-dropdown-battery", in: directory)
         let playground = PlaygroundStore()
         playground.enabled = true
         PlaygroundConfig.presets[2].apply(&playground.config)

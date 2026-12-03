@@ -13,13 +13,14 @@ struct SettingsPageView: View {
     var appGroupAvailable = true
 
     enum Tab: String, CaseIterable, Identifiable {
-        case general, appearance, network, system, advanced, playground
+        case general, appearance, menuBar, network, system, advanced, playground
         var id: String { rawValue }
-        var title: String { rawValue.capitalized }
+        var title: String { self == .menuBar ? "Menu Bar" : rawValue.capitalized }
         var icon: String {
             switch self {
             case .general: "gearshape"
             case .appearance: "paintbrush"
+            case .menuBar: "menubar.rectangle"
             case .network: "network"
             case .system: "laptopcomputer"
             case .advanced: "slider.horizontal.3"
@@ -38,6 +39,7 @@ struct SettingsPageView: View {
                 switch tab {
                 case .general: GeneralSettings()
                 case .appearance: AppearanceSettings()
+                case .menuBar: MenuBarSettings(snapshot: snapshot)
                 case .network: NetworkSettings()
                 case .system: SystemSettings()
                 case .advanced: AdvancedSettings(snapshot: snapshot, history: history, logs: logs)
@@ -300,12 +302,7 @@ private struct GeneralSettings: View {
                     }
                     .labelsHidden().frame(width: 150)
                 }
-                SettingRow(icon: "chart.bar", title: "Menu bar shows") {
-                    Picker("", selection: $menuBarLabel) {
-                        ForEach(MenuBarLabelMode.allCases) { Text($0.title).tag($0) }
-                    }
-                    .labelsHidden().frame(width: 150)
-                }
+                CustomizeMenuBarRow()
                 SettingRow(icon: "square.grid.2x2", title: "Widgets refresh",
                            detail: "Live asks macOS to redraw on every reading. macOS may still space updates out.", last: true) {
                     Picker("", selection: $widgetRefresh) {
@@ -404,16 +401,8 @@ private struct AppearanceSettings: View {
                           isOn: $cutawayLabels, last: true)
             }
         } right: {
-            SettingsGroup(icon: "menubar.rectangle", title: "Menu bar", subtitle: "What the menu bar item shows.") {
-                SettingRow(icon: "chart.bar", title: "Menu bar shows", last: menuBarLabel != .stats) {
-                    Picker("", selection: $menuBarLabel) {
-                        ForEach(MenuBarLabelMode.allCases) { Text($0.title).tag($0) }
-                    }
-                    .labelsHidden().frame(width: 150)
-                }
-                if menuBarLabel == .stats {
-                    MenuBarStatsPicker().padding(14)
-                }
+            SettingsGroup(icon: "menubar.rectangle", title: "Menu bar", subtitle: "Items, styles and order.") {
+                CustomizeMenuBarRow(last: true)
             }
         }
         }
@@ -497,19 +486,8 @@ private struct NetworkSettings: View {
                     .labelsHidden().frame(width: 140)
                 }
             }
-            SettingsGroup(icon: "menubar.rectangle", title: "Menu bar", subtitle: "Network speed next to the menu bar item.") {
-                ToggleRow(icon: "speedometer", title: "Display network speed", isOn: $menuSpeed, disabled: !enabled)
-                SettingRow(icon: "arrow.up.arrow.down", title: "Speed display format", disabled: !enabled || !menuSpeed) {
-                    Picker("", selection: $menuFormat) {
-                        Text("Download").tag("down")
-                        Text("Upload").tag("up")
-                        Text("Both").tag("both")
-                    }
-                    .labelsHidden().frame(width: 140)
-                }
-                ToggleRow(icon: "dot.radiowaves.left.and.right", title: "Show network activity in menu bar",
-                          detail: "The icon fills in while traffic is above 50 KB/s.",
-                          isOn: $menuActivity, last: true, disabled: !enabled || !menuSpeed)
+            SettingsGroup(icon: "menubar.rectangle", title: "Menu bar", subtitle: "Network speed in the menu bar.") {
+                CustomizeMenuBarRow(detail: "Add a Network item there: download, upload or both, as text or a graph.", last: true)
             }
             SettingsGroup(icon: "lock.shield", title: "Privacy", subtitle: "Your public IP address.") {
                 ToggleRow(icon: "globe", title: "Allow public IP lookup",
@@ -970,6 +948,20 @@ private struct DebugConsole: View {
                 text = DiagnosticsLog.tail()
                 try? await Task.sleep(for: .seconds(1))
             }
+        }
+    }
+}
+
+
+/// "Customize…" row that opens Settings › Menu Bar.
+struct CustomizeMenuBarRow: View {
+    var detail = "Choose items, styles, colours and order, like iStat Menus."
+    var last = false
+    @AppStorage("settingsTab") private var tab: SettingsPageView.Tab = .general
+
+    var body: some View {
+        SettingRow(icon: "menubar.rectangle", title: "Menu bar items", detail: detail, last: last) {
+            Button("Customize…") { withAnimation(.snappy) { tab = .menuBar } }
         }
     }
 }
