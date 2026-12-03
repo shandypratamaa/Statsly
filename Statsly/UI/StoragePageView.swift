@@ -45,7 +45,7 @@ struct StoragePageView: View {
                 }
                 .frame(width: 470)
             }
-            JunkFinderCard()
+            JunkFinderSummaryCard()
         }
         .sheet(isPresented: Binding(get: { largeFiles != nil }, set: { if !$0 { largeFiles = nil } })) {
             largeFilesSheet

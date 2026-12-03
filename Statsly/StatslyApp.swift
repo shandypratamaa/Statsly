@@ -114,6 +114,51 @@ struct StatslyApp: App {
             Screenshots.render(to: URL(fileURLWithPath: CommandLine.arguments[flag + 1], isDirectory: true))
             exit(0)
         }
+        if let flag = CommandLine.arguments.firstIndex(of: "--render-diagnose-junk"), CommandLine.arguments.count > flag + 1 {
+            Screenshots.renderDiagnoseAndJunk(to: URL(fileURLWithPath: CommandLine.arguments[flag + 1], isDirectory: true))
+            exit(0)
+        }
+        // Debug aid: `Statsly --print-file-scan <folder>` runs Junk Finder's scan on one folder.
+        if let flag = CommandLine.arguments.firstIndex(of: "--print-file-scan"), CommandLine.arguments.count > flag + 1 {
+            let root = URL(fileURLWithPath: CommandLine.arguments[flag + 1], isDirectory: true)
+            if let r = FileDiscoveryScanner.scan(roots: [root], progress: ScanProgress()) {
+                print("checked \(r.scannedFiles), kept \(r.files.count), duplicate groups \(r.duplicateGroups.count)")
+                for c in DiscoveryCategory.allCases {
+                    let s = r.summary(c)
+                    print("\(c.title)\t\(s.count)\t\(Format.storageBytes(s.bytes))")
+                }
+                let opened = r.files.filter { $0.lastOpened != nil }.count
+                print("with Spotlight open date: \(opened) of \(r.files.count)")
+                for g in r.duplicateGroups.prefix(3) { print("dup: \(g.map { ($0 as NSString).lastPathComponent })") }
+            }
+            exit(0)
+        }
+        // Debug aid: `Statsly --print-health-check` reads this Mac for 4 s and prints the report (no file scan).
+        if CommandLine.arguments.contains("--print-health-check") {
+            let providers: [any MetricProvider] = [CPUProvider(), MemoryProvider(), BatteryProvider(), StorageProvider(),
+                                                   SMCProvider(), GPUProvider(), ProcessProvider()]
+            var samples: [Snapshot] = []
+            for _ in 0..<5 {
+                var s = Snapshot(timestamp: .now)
+                for p in providers { p.update(&s) }
+                samples.append(s)
+                Thread.sleep(forTimeInterval: 1)
+            }
+            let report = HardwareInfoProvider.read()
+            let inputs = HealthInputs(performance: HealthCheckRunner.performance(Array(samples.dropFirst())),
+                                      storage: HealthCheckRunner.storage(samples.last, report: report),
+                                      battery: HealthCheckRunner.battery(samples.last), hasBattery: samples.last?.battery != nil,
+                                      thermals: HealthCheckRunner.thermals(samples, latest: samples.last),
+                                      system: HealthCheckRunner.system())
+            let r = HealthScoring.evaluate(inputs, modelName: report.modelName)
+            print("overall \(r.score.map(String.init) ?? "-") \(r.status.title)")
+            for c in r.categories {
+                print("\n[\(c.category.title)] \(c.score.map(String.init) ?? "-") \(c.status.title)\(c.note.map { " — \($0)" } ?? "")")
+                for f in c.findings { print("  ! \(f.title) (−\(f.penalty)): \(f.detail)") }
+                for m in c.metrics { print("  \(m.label): \(m.value ?? "Not available")") }
+            }
+            exit(0)
+        }
         // Debug aid: `Statsly --print-snapshot` samples for 2 s and prints one redacted snapshot.
         if CommandLine.arguments.contains("--print-snapshot") {
             let providers: [any MetricProvider] = [CPUProvider(), MemoryProvider(), BatteryProvider(),
@@ -238,7 +283,7 @@ private struct LiveDashboard: View {
         DashboardView(snapshot: snapshot, suggestions: simulated ? [] : sampler.suggestions, history: history,
                       cpuHistory: sampler.cpuHistory.elements, logs: sampler.logs,
                       appGroupAvailable: AppEnvironment.appGroupAvailable, modelName: report?.displayName,
-                      hardware: report, sampler: sampler,
+                      hardware: report, sampler: sampler, hardwareStore: hardware,
                       diskHistory: sampler.diskHistory.elements, networkHistory: sampler.networkHistory.elements)
             .ignoresSafeArea()
             .onAppear {

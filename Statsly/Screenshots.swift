@@ -317,6 +317,59 @@ enum Screenshots {
         return (log, health, now)
     }
 
+    /// Junk Finder, One-Click Diagnose and the Overview card, from sample data only.
+    static func renderDiagnoseAndJunk(to directory: URL) {
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let now = Date.now
+        func ago(_ d: Double) -> Date { now.addingTimeInterval(-d * 86_400) }
+        let home = "/Users/sample"
+        let files: [DiscoveredFile] = [
+            DiscoveredFile(path: "\(home)/Movies/Trip 2023 export.mov", bytes: 8_400_000_000, created: ago(700), modified: ago(700), lastOpened: ago(640)),
+            DiscoveredFile(path: "\(home)/Downloads/Xcode_26.xip", bytes: 3_100_000_000, created: ago(200), modified: ago(200), lastOpened: nil),
+            DiscoveredFile(path: "\(home)/Downloads/Install macOS.dmg", bytes: 1_200_000_000, created: ago(90), modified: ago(90), lastOpened: ago(89)),
+            DiscoveredFile(path: "\(home)/Desktop/Screenshot 2026-03-02 at 10.14.png", bytes: 2_400_000, created: ago(270), modified: ago(270), lastOpened: ago(268), isScreenCapture: true, pixelWidth: 3024, pixelHeight: 1964),
+            DiscoveredFile(path: "\(home)/Desktop/Screen Recording 2026-05-11.mov", bytes: 310_000_000, created: ago(200), modified: ago(200), lastOpened: nil, isScreenCapture: true),
+            DiscoveredFile(path: "\(home)/Pictures/IMG_2041.HEIC", bytes: 14_200_000, created: ago(500), modified: ago(500), lastOpened: ago(480), pixelWidth: 8064, pixelHeight: 6048),
+            DiscoveredFile(path: "\(home)/Pictures/IMG_2041 copy.HEIC", bytes: 14_200_000, created: ago(300), modified: ago(300), lastOpened: nil, pixelWidth: 8064, pixelHeight: 6048),
+            DiscoveredFile(path: "\(home)/Documents/Lease agreement.pdf", bytes: 24_000_000, created: ago(800), modified: ago(800), lastOpened: ago(400)),
+            DiscoveredFile(path: "\(home)/Downloads/Lecture notes week 3.pdf", bytes: 6_800_000, created: ago(420), modified: ago(420), lastOpened: ago(410)),
+            DiscoveredFile(path: "\(home)/Documents/Budget 2024.numbers", bytes: 2_100_000, created: ago(600), modified: ago(560), lastOpened: ago(300)),
+        ]
+        let sample = DiscoveryResult(files: files, duplicateGroups: [["\(home)/Pictures/IMG_2041.HEIC", "\(home)/Pictures/IMG_2041 copy.HEIC"]],
+                                     scannedFiles: 48_213, finishedAt: now)
+        FileDiscoveryStore.shared.showSample(sample)
+        save(ScrollView { JunkFinderPage().padding(28) }
+                .frame(width: 1240, height: 1700)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "junk-finder", in: directory)
+
+        let perf = HealthInputs.Performance(averageCPU: 0.34, peakCPU: 0.71, averageGPU: 0.12, memoryUsedFraction: 0.81,
+                                            memoryTotalBytes: 16_000_000_000, swapBytes: 4_800_000_000, pressure: .warning,
+                                            topCPU: [("Google Chrome", 0.9), ("Xcode", 0.4)], topMemory: [("Google Chrome", 3_900_000_000)], seconds: 6)
+        let inputs = HealthInputs(
+            performance: perf,
+            storage: .init(totalBytes: 494_000_000_000, availableBytes: 41_000_000_000, importantAvailableBytes: 52_000_000_000,
+                           smartStatus: "Verified", driveModel: "APPLE SSD AP0512Z"),
+            battery: .init(health: 0.88, cycles: 342, level: 0.64, state: .discharging, designCapacity: 6_249, fullCapacity: 5_496),
+            thermals: .init(state: .nominal, cpuAverage: 58, cpuPeak: 71, gpuPeak: 52, ssd: 37, fanFractions: [0.3], fanRPMs: [2_200]),
+            system: .init(osVersion: "macOS 27.0", uptimeSeconds: 17 * 86_400, backgroundItems: ["com.google.keystone.agent", "us.zoom.updater"], lowPowerMode: false),
+            files: HealthInputs.Files(sample))
+        var older = HealthScoring.evaluate(inputs, date: now.addingTimeInterval(-7 * 86_400), modelName: "MacBook Pro")
+        older.categories[1].score = 60
+        let latest = HealthScoring.evaluate(inputs, date: now, modelName: "MacBook Pro")
+        HealthCheckRunner.shared.showSample([older, latest])
+        save(ScrollView { HealthCheckView(sampler: nil, hardware: nil, navigate: { _ in }).padding(28) }
+                .frame(width: 1240, height: 1700)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "health-check", in: directory)
+        save(SettingsPageView(snapshot: .mock, history: [], logs: nil).padding(28).frame(width: 1240)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "settings-version", in: directory)
+        save(DiagnoseOverviewCard(navigate: { _ in }).padding(28).frame(width: 1100)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "overview-diagnose-card", in: directory)
+    }
+
     private static func save(_ view: some View, _ name: String, in directory: URL) {
         let host = NSHostingView(rootView: view)
         host.frame.size = host.fittingSize

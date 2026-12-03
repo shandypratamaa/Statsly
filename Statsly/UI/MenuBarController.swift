@@ -164,7 +164,9 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let host = NSHostingController(rootView: content)
         host.sizingOptions = .preferredContentSize
         let popover = NSPopover()
-        popover.behavior = .transient
+        // Stays open while you use other apps; closes on Esc, a second click on the item, or
+        // when a button in it opens a window.
+        popover.behavior = .applicationDefined
         popover.contentViewController = host
         popover.delegate = self
         slot.popover = popover
@@ -173,7 +175,30 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         sampler.setLive("menu.\(slot.key)", true)
         NSApp.activate()
         popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        if let window = popover.contentViewController?.view.window {
+            window.hidesOnDeactivate = false
+            window.makeKey()
+        }
+        installEscapeMonitor()
+    }
+
+    /// Esc closes the open popover (when Statsly has keyboard focus).
+    private var escapeMonitor: Any?
+
+    private func installEscapeMonitor() {
+        guard escapeMonitor == nil else { return }
+        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53, let self,
+                  let open = self.slots.first(where: { $0.popover?.isShown == true })?.popover else { return event }
+            open.performClose(nil)
+            return nil
+        }
+    }
+
+    private func removeEscapeMonitorIfIdle() {
+        guard let escapeMonitor, !slots.contains(where: { $0.popover?.isShown == true }) else { return }
+        NSEvent.removeMonitor(escapeMonitor)
+        self.escapeMonitor = nil
     }
 
     func popoverDidClose(_ notification: Notification) {
@@ -183,6 +208,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         // Free the views: nothing of a closed popover stays in memory.
         popover.contentViewController = nil
         slot.popover = nil
+        removeEscapeMonitorIfIdle()
     }
 }
 

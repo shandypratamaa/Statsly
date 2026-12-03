@@ -39,13 +39,15 @@ Requires macOS 15.6 or later on an Apple Silicon Mac.
 ## Features
 
 - **3D MacBook:** a top-down cutaway of your model. MacBook Pro M4 Pro/Max shows two fans, the base MacBook Pro one, MacBook Air none. Fans spin at their real speed, and the airflow turns blue, yellow or red with the temperature. Click any part for details.
-- **Diagnose:** pick "slow", "hot", "loud" or "draining" and get an answer from live readings.
+- **One-Click Diagnose:** a full health check in about 10 seconds: performance, storage (including drive S.M.A.R.T. status), battery, thermals, system and files. You get a score out of 100 with the scoring rules shown, each problem explained with what to do, and a history to compare against. It only reads; nothing is changed.
+- **Ask a question:** pick "slow", "hot", "loud" or "draining" and get an answer from live readings.
 - **Performance:** CPU per core (performance and efficiency), GPU, memory pressure and swap, with history.
 - **Temperatures:** the important sensors first, every sensor on request, and the fans.
 - **Battery:** health, cycles, real charging watts, time to full or empty, and which apps use the energy.
 - **Battery forecast:** when health is likely to reach 80% and the battery 1,000 cycles at your pace, plus your charging habits over the last 7 days (hours at 100%, charging while hot) with tips.
 - **Weekly report:** Monday to Sunday at a glance: the hottest day, the app behind the heat, the biggest battery drain, cycles used and storage growth, with a day-by-day list. Days Statsly wasn't running are marked as "nothing recorded". Optional Monday notification.
-- **Storage:** a live breakdown of what fills your disk, external drives, and a **Junk finder** for old screenshots, unused PDFs and images, and leftover installers. You choose which folders it looks in, and nothing is removed unless you move it to the Trash yourself.
+- **Storage:** a live breakdown of what fills your disk, and external drives.
+- **Junk Finder:** finds screenshots, large, old and duplicate files (confirmed by SHA-256), PDFs and documents you haven't opened in months, and leftover installers. Search, filter by format or folder, sort, and preview each file with its size, location and dates. "Last opened" comes from Spotlight and says "Not recorded" when unknown. You choose the folders, and nothing is removed unless you move it to the Trash yourself.
 - **Network:** live speeds and usage history.
 - **Sessions:** record a game, render or export, then replay how your Mac handled it.
 - **Menu bar, your way:** up to 8 items (CPU, GPU, memory, CPU/GPU temperature, fans, network, disk, battery, power), each as a value, icon + value, label over value, bar, graph or ring, optionally colour-coded. Reorder by dragging, or combine them into one item. A click opens the item's own dropdown (2-minute graph, details, top apps) or the 3D MacBook / gauges popover, your choice per item. Changes apply instantly, and you pick how often it updates (1, 2 or 5 s) to save battery. Presets included (Settings › Menu Bar).
@@ -67,7 +69,11 @@ Requires macOS 15.6 or later on an Apple Silicon Mac.
 |---|---|
 | ![Weekly report](docs/screenshots/weekly-report.png) | ![Share card](docs/screenshots/share-card.png) |
 
-| Diagnose | Storage |
+| One-Click Diagnose | Junk Finder |
+|---|---|
+| ![One-Click Diagnose](docs/screenshots/health-check.png) | ![Junk Finder](docs/screenshots/junk-finder.png) |
+
+| Ask a question | Storage |
 |---|---|
 | ![Diagnose](docs/screenshots/diagnose-hot.png) | ![Storage](docs/screenshots/storage.png) |
 

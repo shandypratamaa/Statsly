@@ -99,6 +99,7 @@ private struct SettingsBanner: View {
                 Text("Customize how Statsly works on your Mac.").font(.title3).foregroundStyle(.white.opacity(0.75))
             }
             Spacer()
+            VersionLabel()
         }
         .padding(26)
         .background {
@@ -963,5 +964,33 @@ struct CustomizeMenuBarRow: View {
         SettingRow(icon: "menubar.rectangle", title: "Menu bar items", detail: detail, last: last) {
             Button("Customize…") { withAnimation(.snappy) { tab = .menuBar } }
         }
+    }
+}
+
+/// "Statsly 1.3 (build 22)", from the app bundle.
+struct VersionLabel: View {
+    static var text: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "–"
+        let build = info?["CFBundleVersion"] as? String
+        return "Version \(version)" + (build.map { " (build \($0))" } ?? "")
+    }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            Text("STATSLY").font(.caption2.weight(.semibold)).tracking(1.5).foregroundStyle(Theme.tertiaryText)
+            Text(Self.text)
+                .font(.callout.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Theme.accentDim, in: Capsule())
+                .background(Theme.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.35)))
+                .textSelection(.enabled)
+        }
+        .padding(10)
+        .background(Theme.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Statsly \(Self.text)")
     }
 }

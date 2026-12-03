@@ -62,6 +62,8 @@ nonisolated enum Pref {
 
     /// Storage › Junk finder: locations switched off (comma-separated JunkLocation raw values).
     static let junkExcluded = "storage.junkExcluded"
+    /// Extra folders Junk Finder looks in (newline-separated paths).
+    static let junkCustomFolders = "storage.junkCustomFolders"
 
     /// Menu bar items (MenuBarLayout as JSON). Missing: converted from the older settings.
     static let menuBarLayout = "menuBar.layout"

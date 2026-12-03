@@ -3,7 +3,7 @@ import StatslyCore
 
 /// Pages in the dashboard sidebar.
 enum DashboardPage: String, CaseIterable, Identifiable {
-    case overview, diagnose, performance, temperatures, network, battery, storage, weekly, device, sessions, widgets, settings
+    case overview, diagnose, performance, temperatures, network, battery, storage, junk, weekly, device, sessions, widgets, settings
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum DashboardPage: String, CaseIterable, Identifiable {
         case .network: "Network"
         case .battery: "Battery"
         case .storage: "Storage"
+        case .junk: "Junk Finder"
         case .weekly: "Weekly report"
         case .device: "Device"
         case .sessions: "Sessions"
@@ -33,6 +34,7 @@ enum DashboardPage: String, CaseIterable, Identifiable {
         case .network: "network"
         case .battery: "battery.75percent"
         case .storage: "cylinder.split.1x2"
+        case .junk: "sparkle.magnifyingglass"
         case .weekly: "calendar"
         case .device: "laptopcomputer"
         case .sessions: "record.circle"
@@ -64,6 +66,8 @@ struct DashboardView: View {
     var hardware: HardwareReport? = nil
     /// For the Sessions page's Record/Stop; nil in previews.
     var sampler: Sampler? = nil
+    /// For One-Click Diagnose (drive health, model); nil in previews.
+    var hardwareStore: HardwareStore? = nil
     /// Disk and network rate history for the Storage and Network charts.
     var diskHistory: [RatePoint] = []
     var networkHistory: [RatePoint] = []
@@ -136,7 +140,7 @@ struct DashboardView: View {
 
     private static let sidebarSections: [(title: String, pages: [DashboardPage])] = [
         ("Monitor", [.overview, .performance, .temperatures, .network]),
-        ("Health", [.diagnose, .battery, .storage, .weekly]),
+        ("Health", [.diagnose, .battery, .storage, .junk, .weekly]),
         ("Device", [.device, .sessions, .widgets]),
     ]
 
@@ -333,13 +337,16 @@ struct DashboardView: View {
     private func pageContent(_ s: Snapshot) -> some View {
         switch page {
         case .overview: overview(s)
-        case .diagnose: DiagnoseView(snapshot: s, recent: history, navigate: { page = $0 })
+        case .diagnose:
+            DiagnosePage(snapshot: s, recent: history, sampler: sampler, hardware: hardwareStore, navigate: { page = $0 })
         case .performance: performance(s)
         case .temperatures: TemperaturesPageView(snapshot: s, model: hardware?.modelName ?? modelName)
         case .battery: batteryPage(s)
         case .storage:
             StoragePageView(snapshot: s, hardware: hardware, diskHistory: diskHistory,
                             scanner: storageScanner ?? ownScanner)
+        case .junk:
+            JunkFinderPage()
         case .network:
             NetworkPageView(snapshot: s, history: networkHistory, usage: logs?.network)
         case .weekly:
@@ -378,6 +385,7 @@ struct DashboardView: View {
     /// stat cards, then activity, thermals and battery side by side.
     @ViewBuilder
     private func overview3D(_ s: Snapshot) -> some View {
+        DiagnoseOverviewCard(navigate: { page = $0 })
         statusBanner(s, showsHero: false)
         Overview3DHero(snapshot: s, hardware: hardware, modelName: modelName, navigate: { page = $0 })
         statGrid(s)
@@ -451,6 +459,7 @@ struct DashboardView: View {
 
     @ViewBuilder
     private func overviewGauges(_ s: Snapshot) -> some View {
+        DiagnoseOverviewCard(navigate: { page = $0 })
         statusBanner(s)
         statGrid(s)
         HStack(alignment: .top, spacing: 18) {
