@@ -100,24 +100,37 @@ ifneq ($(DEVID),)
 endif
 	@echo "Next: make appcast REPO=$(REPO)"
 
-# Signs the disk image for Sparkle with the Keychain key, makes delta updates from the previous
-# releases' disk images kept in dist/, and writes dist/appcast.xml.
-# Delta updates: people on one of the last 3 versions download only what changed (often a few
-# MB instead of the whole app); everyone else gets the full .dmg. Keep published .dmg files in
-# dist/ so the next release can make deltas from them (older ones move to dist/older/).
+# Signs the disk image for Sparkle with the Keychain key, makes delta updates from earlier
+# releases, and writes the appcast.
+# Afterwards dist/ holds only what to attach to the GitHub release (the .dmg, appcast.xml and
+# the .delta files) plus the notes, so nothing old gets mixed in. Earlier disk images stay in
+# dist/archive/ as bases for delta updates (the newest 4); anything older, and leftovers from
+# past releases, go to dist/older/.
+# Delta updates: people on one of the last 3 versions download only what changed.
 # Optional release notes: dist/Statsly-<version>.md (or .html) next to the .dmg.
 appcast: check-repo
 	@test -f "$(DMG)" || (echo "Run make release first ($(DMG) not found)"; exit 1)
-	@mkdir -p dist/older
-	@ls -t dist/Statsly-*.dmg | tail -n +5 | while read f; do mv "$$f" dist/older/; done
+	@mkdir -p dist/archive dist/older
+	@# Earlier releases' files leave dist/: disk images to the archive, the rest to older/.
+	@for f in dist/*; do \
+		[ -f "$$f" ] || continue; \
+		case "$$f" in \
+			"$(DMG)"|dist/Statsly-$(VERSION).md|dist/Statsly-$(VERSION).html) ;; \
+			*.dmg) mv -f "$$f" dist/archive/ ;; \
+			*) mv -f "$$f" dist/older/ ;; \
+		esac; \
+	done
+	@cp -f "$(DMG)" dist/archive/
+	@for n in dist/Statsly-$(VERSION).md dist/Statsly-$(VERSION).html; do if [ -f "$$n" ]; then cp -f "$$n" dist/archive/; fi; done
+	@ls -t dist/archive/Statsly-*.dmg | tail -n +5 | while read f; do mv -f "$$f" dist/older/; done
 	"$(SPARKLE_BIN)/generate_appcast" --account statsly --maximum-versions 1 --maximum-deltas 3 --embed-release-notes \
 		--download-url-prefix "https://github.com/$(REPO)/releases/download/v$(VERSION)/" \
-		--link "https://github.com/$(REPO)" dist
-	@grep -q 'sparkle:edSignature' dist/appcast.xml || (echo "appcast.xml has no signature"; exit 1)
-	@echo "Create the GitHub release v$(VERSION) and attach these files:"
-	@echo "  $(DMG)"
-	@echo "  dist/appcast.xml"
-	@grep -o '[^/"]*\.delta' dist/appcast.xml | sort -u | sed 's|^|  dist/|'
+		--link "https://github.com/$(REPO)" dist/archive
+	@grep -q 'sparkle:edSignature' dist/archive/appcast.xml || (echo "appcast.xml has no signature"; exit 1)
+	@cp -f dist/archive/appcast.xml dist/
+	@for d in $$(grep -o '[^/"]*\.delta' dist/archive/appcast.xml | sort -u); do cp -f "dist/archive/$$d" dist/; done
+	@echo "Create the GitHub release v$(VERSION) and attach every file in dist/ except the notes:"
+	@ls -1 dist/*.dmg dist/appcast.xml dist/*.delta 2>/dev/null | sed 's|^|  |'
 
 # README images, rendered from mock data only.
 screenshots: build

@@ -11,7 +11,6 @@ struct MenuBarView: View {
     /// For the 3D MacBook: model and chip decide the fan layout and the chip label.
     var hardware: HardwareReport? = nil
 
-    @Environment(\.openWindow) private var openWindow
     @AppStorage(SettingsKey.temperatureUnit) private var temperatureUnit = SettingsDefaults.temperatureUnit
     @AppStorage(SettingsKey.visualStyle) private var style = SettingsDefaults.visualStyle
 
@@ -77,10 +76,7 @@ struct MenuBarView: View {
             Divider()
 
             HStack {
-                Button("Dashboard") {
-                    openWindow(id: WindowID.dashboard)
-                    NSApp.activate()
-                }
+                Button("Dashboard") { AppActions.openDashboard() }
                 .keyboardShortcut("d")
                 Button(action: toggleRecording) {
                     if let recordingSince {
@@ -94,13 +90,15 @@ struct MenuBarView: View {
                 .help(recordingSince == nil ? "Record a session to replay later" : "Stop recording")
                 .accessibilityLabel(recordingSince == nil ? "Start recording session" : "Stop recording session")
                 Button {
-                    openWindow(id: WindowID.mini)
+                    AppActions.openMini()
                 } label: {
                     Image(systemName: "pip")
                 }
                 .help("Floating mini panel (always on top, live)")
                 .accessibilityLabel("Open floating mini panel")
-                SettingsLink {
+                Button {
+                    AppActions.openSettings()
+                } label: {
                     Image(systemName: "gearshape")
                 }
                 .help("Settings")

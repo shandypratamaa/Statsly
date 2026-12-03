@@ -11,17 +11,22 @@ import StatslyUpdater
 
 @main
 struct StatslyApp: App {
-    @State private var sampler = Sampler()
-    @State private var hardware = HardwareStore()
+    @State private var sampler: Sampler
+    @State private var hardware: HardwareStore
     @State private var launch = LaunchState()
     @State private var playground = PlaygroundStore()
     @StateObject private var updater = AppUpdater(feedURL: UpdateFeed.url)
     /// Settings › System › Enable menu bar integration.
-    @AppStorage(Pref.menuBarEnabled) private var menuBarEnabled = true
-    @AppStorage(Pref.menuBarLayout) private var menuBarLayoutJSON = ""
 
     init() {
         Pref.register()
+        let sampler = Sampler()
+        let hardware = HardwareStore()
+        _sampler = State(initialValue: sampler)
+        _hardware = State(initialValue: hardware)
+        // Menu bar items are AppKit status items (Settings › Menu Bar); they appear once
+        // the launch screens are done (LaunchState.menuBarShown).
+        MenuBarController.install(sampler: sampler, hardware: hardware)
         // Debug aid: `Statsly --print-hardware-report` prints the report (never the serial) and exits.
         if CommandLine.arguments.contains("--print-hardware-report") {
             var report = HardwareInfoProvider.read()
@@ -136,7 +141,7 @@ struct StatslyApp: App {
                 // Links from Control Center controls: statsly://page/<page>, statsly://record
                 .onOpenURL { StatslyLink.open($0, sampler: sampler) }
         }
-        .handlesExternalEvents(matching: ["statsly"])
+        .handlesExternalEvents(matching: ["statsly://page", "statsly://record", "statsly://dashboard"])
         .commands {
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") { updater.checkForUpdates() }
@@ -151,23 +156,13 @@ struct StatslyApp: App {
         Window("Statsly Mini", id: WindowID.mini) {
             LiveMiniPanel(sampler: sampler)
         }
+        .handlesExternalEvents(matching: ["statsly://mini"])
         .windowStyle(.plain)
         .windowLevel(.floating)
         .windowResizability(.contentSize)
         .windowBackgroundDragBehavior(.enabled)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
-
-        // Menu bar items (Settings › Menu Bar). Scenes can't be created in a loop, so there are
-        // eight fixed slots; each shows the item at its position in the user's order.
-        menuBarSlot(0)
-        menuBarSlot(1)
-        menuBarSlot(2)
-        menuBarSlot(3)
-        menuBarSlot(4)
-        menuBarSlot(5)
-        menuBarSlot(6)
-        menuBarSlot(7)
 
         Settings {
             // Statsly › Settings… (⌘,): the same settings as the dashboard page.
@@ -182,67 +177,6 @@ struct StatslyApp: App {
     }
 }
 
-extension StatslyApp {
-    private var menuBarLayout: MenuBarLayout {
-        MenuBarLayout.decode(menuBarLayoutJSON) ?? .current
-    }
-
-    private func menuBarSlot(_ index: Int) -> some Scene {
-        MenuBarExtra(isInserted: Binding(
-            get: { launch.menuBarShown && menuBarEnabled && index < menuBarLayout.slots().count },
-            set: { inserted in
-                // Slot 0 going away (e.g. ⌘-dragged out) hides the whole menu bar, as before.
-                if index == 0 { launch.menuBarShown = inserted }
-            })) {
-            MenuBarSlotContent(sampler: sampler, hardware: hardware, index: index, layout: menuBarLayout)
-        } label: {
-            MenuBarSlotLabel(sampler: sampler, index: index, layout: menuBarLayout)
-        }
-        .menuBarExtraStyle(.window)
-    }
-}
-
-/// What a menu bar slot opens: the item's own dropdown, or the full Statsly popover for the
-/// Statsly icon and for all items combined into one.
-private struct MenuBarSlotContent: View {
-    let sampler: Sampler
-    let hardware: HardwareStore
-    let index: Int
-    let layout: MenuBarLayout
-
-    var body: some View {
-        let slots = layout.slots()
-        if slots.indices.contains(index), slots[index].count == 1, let item = slots[index].first, item.module != .statsly {
-            LiveModuleDropdown(sampler: sampler, hardware: hardware, module: item.module, id: "dropdown\(index)")
-        } else {
-            LivePopover(sampler: sampler, hardware: hardware)
-        }
-    }
-}
-
-/// A module dropdown that reads the sampler only while open.
-private struct LiveModuleDropdown: View {
-    let sampler: Sampler
-    let hardware: HardwareStore
-    let module: MenuBarModule
-    let id: String
-    @State private var isOpen = false
-
-    var body: some View {
-        ModuleDropdown(module: module, snapshot: isOpen ? sampler.latest : nil,
-                       history: isOpen ? Array(sampler.history.elements.suffix(60)) : [], hardware: hardware.report)
-            .onAppear {
-                isOpen = true
-                sampler.setLive(id, true)
-                hardware.loadIfNeeded()
-            }
-            .onDisappear {
-                isOpen = false
-                sampler.setLive(id, false)
-            }
-    }
-}
-
 /// Welcome, then loading, then the dashboard. Only on the first window of each launch:
 /// reopening the window later goes straight to the dashboard.
 private struct LaunchGate: View {
@@ -250,6 +184,7 @@ private struct LaunchGate: View {
     let hardware: HardwareStore
     let launch: LaunchState
     @AppStorage(Pref.theme) private var theme: AppTheme = .statsly
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         // Theme colours are static; set them, then rebuild the window so every view picks them up.
@@ -275,6 +210,7 @@ private struct LaunchGate: View {
         .ignoresSafeArea()
         .id(theme)
         .onAppear {
+            AppActions.openWindow = openWindow
             // Sample while the launch screens show, so the dashboard opens with data.
             sampler.setLive("launch", true)
             hardware.loadIfNeeded()
@@ -310,32 +246,6 @@ private struct LiveDashboard: View {
                 hardware.loadIfNeeded()
             }
             .onDisappear { sampler.setLive(WindowID.dashboard, false) }
-    }
-}
-
-/// Binds the menu bar popover to the sampler and tells it when the popover is open.
-/// The popover's view stays alive while closed, so it only reads (and observes)
-/// the sampler while open. Otherwise it would re-render on every tick for nobody.
-private struct LivePopover: View {
-    let sampler: Sampler
-    let hardware: HardwareStore
-    @State private var isOpen = false
-
-    var body: some View {
-        MenuBarView(snapshot: isOpen ? sampler.latest : nil,
-                    topSuggestion: isOpen ? sampler.suggestions.first : nil,
-                    recordingSince: sampler.recordingSince,
-                    toggleRecording: { sampler.recordingSince == nil ? sampler.startRecording() : sampler.stopRecording() },
-                    hardware: hardware.report)
-            .onAppear {
-                isOpen = true
-                hardware.loadIfNeeded()
-                sampler.setLive("popover", true)
-            }
-            .onDisappear {
-                isOpen = false
-                sampler.setLive("popover", false)
-            }
     }
 }
 

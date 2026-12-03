@@ -8,8 +8,9 @@ struct ModuleDropdown: View {
     let snapshot: Snapshot?
     var history: [Snapshot] = []
     var hardware: HardwareReport?
+    /// Switches the popover to the Statsly view (3D Mac or gauges).
+    var showStatsly: (() -> Void)?
 
-    @Environment(\.openWindow) private var openWindow
     @AppStorage(SettingsKey.temperatureUnit) private var unit = SettingsDefaults.temperatureUnit
 
     var body: some View {
@@ -23,10 +24,16 @@ struct ModuleDropdown: View {
             }
             Divider()
             HStack {
-                Button("Open \(page.title)") { open(page) }
+                Button("Open \(page.title)") { AppActions.openDashboard(page: page) }
+                if let showStatsly {
+                    Button { withAnimation(.snappy) { showStatsly() } } label: { Image(systemName: "macbook") }
+                        .help("Show the 3D Mac or gauges")
+                        .accessibilityLabel("Show the 3D Mac or gauges")
+                }
                 Spacer()
-                SettingsLink { Image(systemName: "gearshape") }
-                    .help("Settings (Menu Bar tab customizes these items)")
+                Button { AppActions.openSettings(tab: .menuBar) } label: { Image(systemName: "gearshape") }
+                    .help("Customize the menu bar")
+                    .accessibilityLabel("Customize the menu bar")
                 Button("Quit") { NSApp.terminate(nil) }
             }
             .controlSize(.small)
@@ -43,12 +50,6 @@ struct ModuleDropdown: View {
         case .disk: .storage
         case .battery, .power: .battery
         }
-    }
-
-    private func open(_ page: DashboardPage) {
-        UserDefaults.standard.set(page.rawValue, forKey: "dashboardPage")
-        openWindow(id: WindowID.dashboard)
-        NSApp.activate()
     }
 
     // MARK: Header

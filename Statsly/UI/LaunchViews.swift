@@ -9,7 +9,9 @@ final class LaunchState {
     enum Stage { case welcome, loading, ready }
 
     var stage: Stage
-    var menuBarShown = false
+    var menuBarShown = false {
+        didSet { if menuBarShown { MenuBarController.shared?.show() } }
+    }
 
     init() {
         stage = UserDefaults.standard.bool(forKey: "skipWelcome") ? .loading : .welcome

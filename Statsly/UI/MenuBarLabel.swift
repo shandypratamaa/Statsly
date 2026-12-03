@@ -1,4 +1,5 @@
 import AppKit
+import Synchronization
 import SwiftUI
 import StatslyCore
 
@@ -16,9 +17,15 @@ struct MenuBarState: Equatable {
 
 extension MenuBarLayout {
     /// The saved layout; first time, converted from the older "Menu bar shows" settings.
+    /// Read every sample, so the decoded value is kept until the saved text changes.
     nonisolated static var current: MenuBarLayout {
         let d = UserDefaults.standard
-        if let saved = decode(d.string(forKey: Pref.menuBarLayout)) { return saved }
+        let raw = d.string(forKey: Pref.menuBarLayout)
+        if let raw, let hit = layoutCache.withLock({ $0?.raw == raw ? $0?.layout : nil }) { return hit }
+        if let saved = decode(raw) {
+            layoutCache.withLock { $0 = (raw!, saved) }
+            return saved
+        }
         return migrated(mode: d.string(forKey: SettingsKey.menuBarLabel),
                         stats: d.string(forKey: SettingsKey.menuBarStats).map(MenuBarStat.decode) ?? MenuBarStat.defaultSelection,
                         networkSpeed: d.bool(forKey: Pref.menuNetworkSpeed),
@@ -35,6 +42,8 @@ extension MenuBarLayout {
 }
 
 // MARK: - Drawing
+
+private nonisolated let layoutCache = Mutex<(raw: String, layout: MenuBarLayout)?>(nil)
 
 /// One item as SwiftUI (also used for the settings preview).
 struct MenuBarItemView: View {
@@ -124,54 +133,44 @@ struct MenuBarItemView: View {
     }
 }
 
-/// Draws one menu bar slot to an image, cached per distinct content.
+/// Draws one menu bar slot to an image. Images that repeat (values, bars, rings) are cached;
+/// graphs change every sample, so they aren't.
 @MainActor
 enum MenuBarImage {
     private static var cache: [Int: NSImage] = [:]
+    private static let cacheLimit = 120
 
-    static func make(_ items: [MenuBarItemConfig], state: MenuBarState) -> NSImage {
+    /// `dark`: the menu bar is dark. Only matters for colour-coded items, which can't be
+    /// template images and so need their neutral parts drawn in the right colour.
+    static func make(_ items: [MenuBarItemConfig], state: MenuBarState, dark: Bool) -> NSImage {
+        let colored = items.contains { $0.colored && $0.style != .icon }
+        let cacheable = !items.contains { $0.style == .graph }
         var hasher = Hasher()
+        hasher.combine(colored && dark)
         for item in items {
             hasher.combine(item)
             hasher.combine(state.readings[item.id]?.text)
             hasher.combine(state.readings[item.id].map { Int(($0.fraction ?? 0) * 40) })
-            if item.style == .graph { hasher.combine(state.history[item.id]?.map { Int($0 * 30) }) }
         }
         let key = hasher.finalize()
-        if let cached = cache[key] { return cached }
-        if cache.count > 300 { cache.removeAll() }
+        if cacheable, let cached = cache[key] { return cached }
 
+        let ink: Color = colored && dark ? .white : .black
         let content = HStack(spacing: 8) {
             ForEach(items) { item in
-                MenuBarItemView(item: item, reading: state.readings[item.id], history: state.history[item.id] ?? [])
+                MenuBarItemView(item: item, reading: state.readings[item.id], history: state.history[item.id] ?? [], ink: ink)
             }
         }
         let renderer = ImageRenderer(content: content)
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
         let image = renderer.nsImage ?? NSImage(size: NSSize(width: 22, height: 16))
-        // Template images follow the menu bar's light/dark appearance. Colour-by-level items
-        // keep their colours, so the image can't be a template then.
-        image.isTemplate = !items.contains { $0.colored && $0.style != .icon }
-        cache[key] = image
-        return image
-    }
-}
-
-/// The label of menu bar slot `index`.
-struct MenuBarSlotLabel: View {
-    let sampler: Sampler
-    let index: Int
-    let layout: MenuBarLayout
-
-    var body: some View {
-        let slots = layout.slots()
-        if slots.indices.contains(index) {
-            let items = slots[index]
-            Image(nsImage: MenuBarImage.make(items, state: sampler.menuBar))
-                .accessibilityLabel(items.map { item in
-                    "\(item.module.title) \(sampler.menuBar.readings[item.id]?.text ?? "")"
-                }.joined(separator: ", "))
+        // Template images follow the menu bar's light/dark appearance by themselves.
+        image.isTemplate = !colored
+        if cacheable {
+            if cache.count >= cacheLimit { cache.removeAll(keepingCapacity: true) }
+            cache[key] = image
         }
+        return image
     }
 }
 

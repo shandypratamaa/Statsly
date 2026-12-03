@@ -8,6 +8,8 @@ struct MenuBarSettings: View {
 
     @AppStorage(Pref.menuBarLayout) private var stored = ""
     @AppStorage(Pref.menuBarEnabled) private var menuBarEnabled = true
+    @AppStorage(Pref.menuBarInterval) private var interval = 2.0
+    @AppStorage(SettingsKey.visualStyle) private var visualStyle = SettingsDefaults.visualStyle
     @State private var dragging: String?
     @State private var editing: String?
 
@@ -185,6 +187,13 @@ struct MenuBarSettings: View {
                 Toggle("Colour by level (green → yellow → red)",
                        isOn: Binding(get: { item.colored }, set: { v in update { $0.items[index].colored = v } }))
             }
+            if item.module != .statsly, !layout.combined {
+                Picker("Click opens", selection: Binding(get: { item.opens }, set: { v in update { $0.items[index].opens = v } })) {
+                    ForEach(MenuBarClickAction.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 300)
+            }
             if item.module == .network {
                 Picker("Show", selection: Binding(get: { item.network }, set: { v in update { $0.items[index].network = v } })) {
                     ForEach(MenuBarNetworkDirection.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -207,6 +216,7 @@ struct MenuBarSettings: View {
     private func add(_ module: MenuBarModule) {
         let style: MenuBarItemStyle = module == .statsly ? .icon : .iconValue
         let item = MenuBarItemConfig(module: module, style: style)
+        guard layout.items.count < MenuBarLayout.maxItems else { return }
         update { $0.items.append(item) }
         editing = item.id
     }
@@ -222,12 +232,26 @@ struct MenuBarSettings: View {
     // MARK: Options & presets
 
     private var optionsGroup: some View {
-        SettingsGroup(icon: "menubar.rectangle", title: "Menu bar", subtitle: "How the items appear.") {
+        SettingsGroup(icon: "menubar.rectangle", title: "Menu bar", subtitle: "How the items appear. Changes apply at once.") {
             ToggleRow(icon: "eye", title: "Show Statsly in the menu bar", isOn: $menuBarEnabled)
             ToggleRow(icon: "rectangle.compress.vertical", title: "Combine into one item",
-                      detail: "One menu bar item showing everything, opening the full Statsly popover. Separate items each open their own dropdown.",
-                      isOn: Binding(get: { layout.combined }, set: { v in update { $0.combined = v } }), last: true,
+                      detail: "One menu bar item showing everything, opening the Statsly popover. Separate items each open what you pick under their options.",
+                      isOn: Binding(get: { layout.combined }, set: { v in update { $0.combined = v } }),
                       disabled: !menuBarEnabled)
+            SettingRow(icon: "macbook", title: "Statsly popover shows",
+                       detail: "What the Statsly icon, combined item and \"3D Mac / gauges\" items open.") {
+                Picker("", selection: $visualStyle) {
+                    ForEach(VisualStyle.allCases) { Text($0.title).tag($0) }
+                }
+                .labelsHidden().frame(width: 150)
+            }
+            SettingRow(icon: "timer", title: "Update",
+                       detail: "How often the items refresh while no Statsly window is open. Slower uses less battery.", last: true) {
+                Picker("", selection: $interval) {
+                    ForEach(Pref.menuBarIntervalOptions, id: \.seconds) { Text($0.title).tag($0.seconds) }
+                }
+                .labelsHidden().frame(width: 150)
+            }
         }
     }
 
@@ -241,7 +265,7 @@ struct MenuBarSettings: View {
                         var l = preset.layout
                         l.items = l.items.map {
                             MenuBarItemConfig(module: $0.module, style: $0.style, enabled: $0.enabled, showValue: $0.showValue,
-                                              colored: $0.colored, network: $0.network)
+                                              colored: $0.colored, network: $0.network, opens: $0.opens)
                         }
                         withAnimation(.snappy) { stored = l.encoded() }
                     }

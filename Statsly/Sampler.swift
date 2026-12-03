@@ -163,7 +163,9 @@ final class Sampler {
             base = max(base, 5)
         }
         let labelIsLive = MenuBarLayout.current.isLive && defaults.bool(forKey: Pref.menuBarEnabled)
-        if labelIsLive || !liveViews.isEmpty { return base }
+        if !liveViews.isEmpty { return base }
+        // Only the menu bar is showing: its own update rate (Settings › Menu Bar), 2 s by default.
+        if labelIsLive { return max(base, min(max(defaults.double(forKey: Pref.menuBarInterval), 1), 10)) }
         if !defaults.bool(forKey: Pref.backgroundMonitoring) { return .infinity }
         let background = defaults.bool(forKey: Pref.reduceBackgroundCPU) ? 15 : SettingsDefaults.backgroundInterval
         return max(base, background)
@@ -198,8 +200,13 @@ final class Sampler {
         shareWithWidget(snapshot)
     }
 
+    /// Recomputes the menu bar readings now (after the layout changes), without a new sample.
+    func refreshMenuBar() {
+        if let latest { updateMenuBar(latest, extendHistory: false) }
+    }
+
     /// Readings and short histories for the menu bar items, from the current layout.
-    private func updateMenuBar(_ snapshot: Snapshot) {
+    private func updateMenuBar(_ snapshot: Snapshot, extendHistory: Bool = true) {
         let layout = MenuBarLayout.current
         let fahrenheit = UserDefaults.standard.string(forKey: SettingsKey.temperatureUnit) == TemperatureUnit.fahrenheit.rawValue
         var next = MenuBarState()
@@ -208,7 +215,7 @@ final class Sampler {
             next.readings[item.id] = reading
             if item.style == .graph {
                 var trail = menuBar.history[item.id] ?? []
-                trail.append(reading.fraction ?? 0)
+                if extendHistory || trail.isEmpty { trail.append(reading.fraction ?? 0) }
                 if trail.count > MenuBarState.historyPoints { trail.removeFirst(trail.count - MenuBarState.historyPoints) }
                 next.history[item.id] = trail
             }

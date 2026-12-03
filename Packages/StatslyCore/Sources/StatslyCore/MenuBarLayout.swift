@@ -127,6 +127,21 @@ public enum MenuBarNetworkDirection: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// What clicking a menu bar item opens.
+public enum MenuBarClickAction: String, Codable, CaseIterable, Sendable {
+    /// The item's own dropdown: graph, details, top apps.
+    case details
+    /// The full Statsly popover: the 3D MacBook or gauges, plus every reading.
+    case statsly
+
+    public var title: String {
+        switch self {
+        case .details: "Its details"
+        case .statsly: "3D Mac / gauges"
+        }
+    }
+}
+
 /// One item in the menu bar.
 public struct MenuBarItemConfig: Codable, Sendable, Equatable, Identifiable, Hashable {
     public var id: String
@@ -138,9 +153,12 @@ public struct MenuBarItemConfig: Codable, Sendable, Equatable, Identifiable, Has
     /// Colour by level (green → yellow → red) instead of following the menu bar's text colour.
     public var colored: Bool
     public var network: MenuBarNetworkDirection
+    /// What a click opens. The Statsly icon always opens the Statsly popover.
+    public var opens: MenuBarClickAction
 
     public init(id: String = UUID().uuidString, module: MenuBarModule, style: MenuBarItemStyle, enabled: Bool = true,
-                showValue: Bool = true, colored: Bool = false, network: MenuBarNetworkDirection = .both) {
+                showValue: Bool = true, colored: Bool = false, network: MenuBarNetworkDirection = .both,
+                opens: MenuBarClickAction = .details) {
         self.id = id
         self.module = module
         self.style = module.styles.contains(style) ? style : module.styles[0]
@@ -148,6 +166,23 @@ public struct MenuBarItemConfig: Codable, Sendable, Equatable, Identifiable, Has
         self.showValue = showValue
         self.colored = colored
         self.network = network
+        self.opens = module == .statsly ? .statsly : opens
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, module, style, enabled, showValue, colored, network, opens }
+
+    // Lenient: settings saved by older versions (no "opens") still load.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let module = try c.decode(MenuBarModule.self, forKey: .module)
+        self.init(id: try c.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString,
+                  module: module,
+                  style: (try? c.decodeIfPresent(MenuBarItemStyle.self, forKey: .style)) ?? module.styles[0],
+                  enabled: try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true,
+                  showValue: try c.decodeIfPresent(Bool.self, forKey: .showValue) ?? true,
+                  colored: try c.decodeIfPresent(Bool.self, forKey: .colored) ?? false,
+                  network: (try? c.decodeIfPresent(MenuBarNetworkDirection.self, forKey: .network)) ?? .both,
+                  opens: (try? c.decodeIfPresent(MenuBarClickAction.self, forKey: .opens)) ?? .details)
     }
 }
 

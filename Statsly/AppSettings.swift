@@ -65,6 +65,9 @@ nonisolated enum Pref {
 
     /// Menu bar items (MenuBarLayout as JSON). Missing: converted from the older settings.
     static let menuBarLayout = "menuBar.layout"
+    /// Seconds between menu bar updates while nothing else of Statsly is on screen.
+    static let menuBarInterval = "menuBar.interval"
+    static let menuBarIntervalOptions: [(seconds: Double, title: String)] = [(1, "Every second"), (2, "Every 2 seconds"), (5, "Every 5 seconds")]
 
     /// Colour theme (AppTheme raw value).
     static let theme = "appearance.theme"
@@ -86,7 +89,7 @@ nonisolated enum Pref {
         backgroundMonitoring: true, historyRetentionHours: 24 * 30, lowPowerMonitoring: false,
         reduceBackgroundCPU: false, pauseAnimationsInactive: true, optimizeMemory: false, autoCleanup: true,
         diagnosticLogging: false, developerMode: false, debugLogging: false, rawMetrics: false,
-        widgetRefresh: 60.0,
+        widgetRefresh: 60.0, menuBarInterval: 2.0,
     ]
 
     static let advancedKeys: [String] = [
@@ -98,7 +101,7 @@ nonisolated enum Pref {
     static var allKeys: [String] {
         Array(defaults.keys) + [SettingsKey.sampleInterval, SettingsKey.menuBarLabel, SettingsKey.menuBarStats,
                                 SettingsKey.temperatureUnit, SettingsKey.chipSpin, SettingsKey.visualStyle,
-                                SettingsKey.allowPublicIPLookup]
+                                SettingsKey.allowPublicIPLookup, menuBarLayout]
     }
 
     static func register() {
