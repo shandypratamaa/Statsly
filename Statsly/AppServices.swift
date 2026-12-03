@@ -94,6 +94,17 @@ final class Notifier {
             }
         }
 
+        // Weekly report: Monday from 9:00, once per week.
+        if d.bool(forKey: Pref.weeklyReportNotification) {
+            let cal = Calendar.current
+            let week = EnergyDay.key(for: WeeklyReport.weekStart(containing: s.timestamp))
+            if cal.component(.weekday, from: s.timestamp) == 2, cal.component(.hour, from: s.timestamp) >= 9,
+               d.string(forKey: "weeklyReportNotifiedWeek") != week {
+                d.set(week, forKey: "weeklyReportNotifiedWeek")
+                post("Your weekly report is ready", "Last week's hottest day, heat, battery and storage are in Statsly › Weekly report.")
+            }
+        }
+
         // Low battery at 20% and 10%, once per discharge.
         if d.bool(forKey: Pref.lowBatteryNotifications), let b = s.battery {
             if b.state != .discharging {
@@ -241,6 +252,7 @@ enum DataManagement {
         try? fm.removeItem(at: dir.appending(path: "Energy"))
         try? fm.removeItem(at: dir.appending(path: "ChargeHistory.json"))
         try? fm.removeItem(at: dir.appending(path: "NetworkUsage.json"))
+        try? fm.removeItem(at: dir.appending(path: "DailyLog.json"))
         if includingBatteryHealth { try? fm.removeItem(at: dir.appending(path: "BatteryHealth.json")) }
         DiagnosticsLog.info("history cleared (battery health: \(includingBatteryHealth))")
     }

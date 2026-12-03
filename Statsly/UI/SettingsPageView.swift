@@ -576,6 +576,7 @@ private struct SystemSettings: View {
     @AppStorage(Pref.thermalSensors) private var thermalSensors = true
     @AppStorage(Pref.batteryEnabled) private var battery = true
     @AppStorage(Pref.lowBatteryNotifications) private var lowBattery = false
+    @AppStorage(Pref.weeklyReportNotification) private var weeklyNotify = false
     @AppStorage(Pref.batteryHealth) private var batteryHealth = true
     @AppStorage(Pref.chargingStatus) private var chargingStatus = true
     @AppStorage(Pref.storageEnabled) private var storage = true
@@ -628,6 +629,11 @@ private struct SystemSettings: View {
                               lowBattery = on
                               if on { enableNotifications() }
                           }), disabled: !battery)
+                ToggleRow(icon: "calendar", title: "Weekly report notification", detail: "On Monday mornings, when last week's report is ready.",
+                          isOn: Binding(get: { weeklyNotify }, set: { on in
+                              weeklyNotify = on
+                              if on { enableNotifications() }
+                          }))
                 ToggleRow(icon: "heart", title: "Show battery health", detail: "Health and capacity trend on the Battery page.",
                           isOn: $batteryHealth, disabled: !battery)
                 ToggleRow(icon: "bolt", title: "Show charging status", detail: "The charger card on the Battery page.",

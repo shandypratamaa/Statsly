@@ -218,6 +218,27 @@ enum Screenshots {
         UserDefaults.standard.set(VisualStyle.chip3D.rawValue, forKey: SettingsKey.visualStyle)
         let (maxSnap, maxReport) = variant(.pro16M4Max, fanRPM: 3_900)
         save(panel(MenuBarView(snapshot: maxSnap, hardware: maxReport), width: 340), "popover-3d", in: directory)
+        // Share card, weekly report and battery forecast from a sample week (Thu and Sat: not running).
+        let week = sampleWeek()
+        let start = WeeklyReport.weekStart(containing: week.now)
+        let report = WeeklyReport.build(weekStarting: start, log: week.log, energy: [:], health: week.health, now: week.now)
+        if let card = ShareCardImage(content: ShareCardContent(snapshot: maxSnap, hardware: maxReport, modelName: nil, week: report)).render(),
+           let tiff = card.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+            try? png.write(to: directory.appending(path: "share-card.png"))
+        }
+        UserDefaults.standard.set(DashboardPage.weekly.rawValue, forKey: "dashboardPage")
+        var weekly = DashboardView(snapshot: maxSnap, history: sampleHistory(from: maxSnap), modelName: maxReport.modelName, hardware: maxReport)
+        weekly.weeklySample = (week.log, week.now)
+        save(weekly
+                .frame(width: 1500, height: 1500), "weekly-report", in: directory)
+        UserDefaults.standard.set(previousPage, forKey: "dashboardPage")
+        save(ScrollView {
+                BatteryForecastCard(history: week.health, dayLog: week.log, cycles: 338, now: week.now).padding(28)
+            }
+            .frame(width: 1010, height: 760)
+            .background(Theme.background)
+            .foregroundStyle(.white)
+            .environment(\.colorScheme, .dark), "battery-forecast", in: directory)
         UserDefaults.standard.set(previousStyle, forKey: SettingsKey.visualStyle)
         // Themes: the dashboard and welcome screen in Sunset and Ocean.
         for theme in [AppTheme.sunset, .ocean] {
@@ -247,6 +268,43 @@ enum Screenshots {
 
     /// Snapshots a real NSHostingView in an offscreen window, so AppKit-backed controls
     /// (GroupBox, buttons) render too; `ImageRenderer` leaves those blank.
+    /// A sample week up to Saturday afternoon: Thursday and Saturday Statsly wasn't running.
+    private static func sampleWeek() -> (log: DayLog, health: HealthHistory, now: Date) {
+        let cal = Calendar.current
+        let monday = WeeklyReport.weekStart(containing: .now)
+        let now = cal.date(byAdding: .hour, value: 5 * 24 + 15, to: monday)!
+        var log = DayLog()
+        var health = HealthHistory()
+        let plan: [(day: Int, hours: Double, temp: Double, load: Double, app: String)] = [
+            (0, 6, 62, 0.28, "Xcode"), (1, 8, 71, 0.41, "Google Chrome"), (2, 5, 94, 0.78, "Final Cut Pro"),
+            (4, 7, 80, 0.55, "Google Chrome"),
+        ]
+        for (index, p) in plan.enumerated() {
+            let dayStart = cal.date(byAdding: .day, value: p.day, to: monday)!.addingTimeInterval(9 * 3600)
+            let key = EnergyDay.key(for: dayStart)
+            let steps = Int(p.hours * 3600 / 60)
+            for i in 0..<steps {
+                var snap = Snapshot.hot
+                snap.timestamp = dayStart.addingTimeInterval(Double(i) * 60)
+                let wave = sin(Double(i) / 25)
+                snap.thermal?.cpuCelsius = p.temp - 12 + 12 * wave
+                snap.thermal?.state = (p.temp + 12 * wave - 12) >= 95 ? .serious : .nominal
+                snap.cpu?.totalLoad = max(0.05, p.load + 0.15 * wave)
+                snap.processes = [ProcessUsage(name: p.app, cpu: 2.4 * p.load, memoryBytes: 1), ProcessUsage(name: "Safari", cpu: 0.3, memoryBytes: 1)]
+                snap.battery?.cycleCount = 336 + index
+                snap.storage?.availableBytes = 160_000_000_000 - UInt64(index) * 2_500_000_000 - UInt64(i) * 1_000_000
+                log.add(snap, seconds: 60, day: key)
+            }
+            health.addHabits(day: key, seconds: (p.day == 1 ? 5.5 : 1.5) * 3600, atFullOnPower: true, chargingHot: false)
+            health.addHabits(day: key, seconds: p.day == 2 ? 40 * 60 : 0, atFullOnPower: false, chargingHot: true)
+        }
+        for i in 0..<12 {
+            let date = cal.date(byAdding: .day, value: -110 + i * 10, to: now)!
+            health.record(day: EnergyDay.key(for: date), maximumCapacity: 0.93 - Double(i) * 0.0022, cycleCount: 290 + i * 4)
+        }
+        return (log, health, now)
+    }
+
     private static func save(_ view: some View, _ name: String, in directory: URL) {
         let host = NSHostingView(rootView: view)
         host.frame.size = host.fittingSize

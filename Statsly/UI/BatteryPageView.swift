@@ -21,6 +21,8 @@ struct BatteryPageView: View {
     var energyToday: EnergyDay? = nil
     var loadEnergyDays: (Int) -> [EnergyDay] = { _ in [] }
     var healthHistory: HealthHistory? = nil
+    /// Which days Statsly ran, for the forecast's charging habits.
+    var dayLog = DayLog()
 
     @AppStorage(Pref.batteryHealth) private var showHealth = true
     @AppStorage(Pref.chargingStatus) private var showCharging = true
@@ -36,6 +38,9 @@ struct BatteryPageView: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
+            if showHealth {
+                BatteryForecastCard(history: healthHistory ?? HealthHistory(), dayLog: dayLog, cycles: battery.cycleCount, now: now)
+            }
             AppEnergyCard(live: appEnergy, processes: processes, systemWatts: systemWatts,
                           today: energyToday, loadDays: loadEnergyDays)
             if showCharging {

@@ -239,6 +239,8 @@ final class Sampler {
             let cutoff = snapshot.timestamp.addingTimeInterval(-600)
             try widgetStore.writeHistory(WidgetPoint.downsample(history.elements.filter { $0.timestamp >= cutoff }))
             WidgetCenter.shared.reloadAllTimelines()
+            // Control Center controls read the same snapshot.
+            if #available(macOS 26.0, *) { ControlCenter.shared.reloadAllControls() }
         } catch {
             // Widget data is optional; the app keeps working without it.
         }

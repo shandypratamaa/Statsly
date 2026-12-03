@@ -100,15 +100,24 @@ ifneq ($(DEVID),)
 endif
 	@echo "Next: make appcast REPO=$(REPO)"
 
-# Signs the disk image for Sparkle with the Keychain key and writes dist/appcast.xml.
+# Signs the disk image for Sparkle with the Keychain key, makes delta updates from the previous
+# releases' disk images kept in dist/, and writes dist/appcast.xml.
+# Delta updates: people on one of the last 3 versions download only what changed (often a few
+# MB instead of the whole app); everyone else gets the full .dmg. Keep published .dmg files in
+# dist/ so the next release can make deltas from them (older ones move to dist/older/).
 # Optional release notes: dist/Statsly-<version>.md (or .html) next to the .dmg.
 appcast: check-repo
 	@test -f "$(DMG)" || (echo "Run make release first ($(DMG) not found)"; exit 1)
-	"$(SPARKLE_BIN)/generate_appcast" --account statsly --maximum-versions 1 --embed-release-notes \
+	@mkdir -p dist/older
+	@ls -t dist/Statsly-*.dmg | tail -n +5 | while read f; do mv "$$f" dist/older/; done
+	"$(SPARKLE_BIN)/generate_appcast" --account statsly --maximum-versions 1 --maximum-deltas 3 --embed-release-notes \
 		--download-url-prefix "https://github.com/$(REPO)/releases/download/v$(VERSION)/" \
 		--link "https://github.com/$(REPO)" dist
 	@grep -q 'sparkle:edSignature' dist/appcast.xml || (echo "appcast.xml has no signature"; exit 1)
-	@echo "Create the GitHub release v$(VERSION) and attach $(DMG) and dist/appcast.xml"
+	@echo "Create the GitHub release v$(VERSION) and attach these files:"
+	@echo "  $(DMG)"
+	@echo "  dist/appcast.xml"
+	@grep -o '[^/"]*\.delta' dist/appcast.xml | sort -u | sed 's|^|  dist/|'
 
 # README images, rendered from mock data only.
 screenshots: build

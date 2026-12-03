@@ -36,6 +36,7 @@ nonisolated enum Pref {
     static let thermalSensors = "sys.thermalSensors"
     static let batteryEnabled = "sys.battery"
     static let lowBatteryNotifications = "sys.lowBatteryNotify"
+    static let weeklyReportNotification = "sys.weeklyReportNotify"
     static let batteryHealth = "sys.batteryHealth"
     static let chargingStatus = "sys.chargingStatus"
     static let storageEnabled = "sys.storage"
@@ -76,7 +77,7 @@ nonisolated enum Pref {
         showPublicIP: true,
         cpuEnabled: true, perCore: true, cpuFrequency: true, gpuEnabled: true, gpuUtilization: true, gpuInfo: true,
         memoryEnabled: true, memoryPressure: true, swapUsage: true, temperatureEnabled: true, thermalSensors: true,
-        batteryEnabled: true, lowBatteryNotifications: false, batteryHealth: true, chargingStatus: true,
+        batteryEnabled: true, lowBatteryNotifications: false, weeklyReportNotification: false, batteryHealth: true, chargingStatus: true,
         storageEnabled: true, diskUsage: true, availableStorage: true, externalDrives: true,
         notificationsEnabled: false, menuBarEnabled: true, hardwareInfo: true,
         backgroundMonitoring: true, historyRetentionHours: 24 * 30, lowPowerMonitoring: false,

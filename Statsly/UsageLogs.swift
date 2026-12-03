@@ -7,6 +7,7 @@ import StatslyCore
 /// - Energy/<yyyy-MM-dd>.json — watt-hours per app per day (kept 30 days)
 /// - BatteryHealth.json — daily maximum capacity and charging habits
 /// - ChargeHistory.json — battery level once a minute over the last day
+/// - DailyLog.json — per-day heat, load, battery and storage (weekly report; kept ~1 year)
 ///
 /// Fed from every sample; saved once a minute, on day change and at quit.
 @MainActor
@@ -21,6 +22,8 @@ final class UsageLogs {
     private(set) var charge: ChargeLog
     /// Bytes downloaded/uploaded per hour (Settings › Network › Data usage).
     private(set) var network: NetworkUsage
+    /// One record per day Statsly ran (Weekly report). A missing day = Statsly wasn't running.
+    private(set) var dayLog: DayLog
 
     @ObservationIgnored private var lastSample: Date?
     @ObservationIgnored private var lastSave = Date.distantPast
@@ -33,6 +36,7 @@ final class UsageLogs {
     private static var healthFile: URL { directory.appending(path: "BatteryHealth.json") }
     private static var chargeFile: URL { directory.appending(path: "ChargeHistory.json") }
     private static var networkFile: URL { directory.appending(path: "NetworkUsage.json") }
+    private static var dayLogFile: URL { directory.appending(path: "DailyLog.json") }
 
     /// Days of energy history to keep: "Monitoring history duration" when automatic cleanup is on.
     static var keepDaysSetting: Int {
@@ -47,6 +51,7 @@ final class UsageLogs {
         health = Self.load(HealthHistory.self, from: Self.healthFile) ?? HealthHistory()
         charge = Self.load(ChargeLog.self, from: Self.chargeFile) ?? ChargeLog()
         network = Self.load(NetworkUsage.self, from: Self.networkFile) ?? NetworkUsage()
+        dayLog = Self.load(DayLog.self, from: Self.dayLogFile) ?? DayLog()
         Self.pruneOldDays()
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
@@ -66,9 +71,17 @@ final class UsageLogs {
             save()
             today = Self.loadDay(key) ?? EnergyDay(day: key)
         }
-        guard let last = lastSample else { return }
+        guard let last = lastSample else {
+            // First sample since launch: note battery and storage, count no time yet.
+            dayLog.add(s, seconds: 0, day: key)
+            return
+        }
         let seconds = now.timeIntervalSince(last)
-        guard seconds > 0, seconds <= Self.maxGap else { return }
+        guard seconds > 0, seconds <= Self.maxGap else {
+            dayLog.add(s, seconds: 0, day: key)
+            return
+        }
+        dayLog.add(s, seconds: seconds, day: key)
 
         let d = UserDefaults.standard
         if d.bool(forKey: Pref.trafficHistory), let n = s.network {
@@ -92,6 +105,15 @@ final class UsageLogs {
         if now.timeIntervalSince(lastSave) >= 60 { save() }
     }
 
+    /// Energy for the given days ("yyyy-MM-dd"), where recorded.
+    func energy(for keys: [String]) -> [String: EnergyDay] {
+        var result: [String: EnergyDay] = [:]
+        for key in keys {
+            if key == today.day { result[key] = today } else if let d = Self.loadDay(key) { result[key] = d }
+        }
+        return result
+    }
+
     /// The last `count` days including today, oldest first. Missing days are skipped.
     func days(_ count: Int) -> [EnergyDay] {
         let calendar = Calendar.current
@@ -109,6 +131,8 @@ final class UsageLogs {
         Self.write(charge, to: Self.chargeFile)
         network.prune(keepHours: max(1, UserDefaults.standard.integer(forKey: Pref.trafficHistoryHours)))
         Self.write(network, to: Self.networkFile)
+        dayLog.prune()
+        Self.write(dayLog, to: Self.dayLogFile)
     }
 
     /// After "Clear monitoring history": start fresh in memory too.
@@ -116,6 +140,7 @@ final class UsageLogs {
         today = EnergyDay(day: EnergyDay.key(for: .now))
         charge = ChargeLog()
         network = NetworkUsage()
+        dayLog = DayLog()
         if includingBatteryHealth { health = HealthHistory() }
     }
 

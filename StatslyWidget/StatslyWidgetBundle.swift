@@ -16,6 +16,9 @@ struct StatslyWidgetBundle: WidgetBundle {
         PowerWidget()
         SmallTemplates().body
         LargerTemplates().body
+        if #available(macOS 26.0, *) {
+            StatslyControls().body
+        }
     }
 }
 

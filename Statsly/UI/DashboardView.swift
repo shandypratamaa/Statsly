@@ -3,7 +3,7 @@ import StatslyCore
 
 /// Pages in the dashboard sidebar.
 enum DashboardPage: String, CaseIterable, Identifiable {
-    case overview, diagnose, performance, temperatures, network, battery, storage, device, sessions, widgets, settings
+    case overview, diagnose, performance, temperatures, network, battery, storage, weekly, device, sessions, widgets, settings
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum DashboardPage: String, CaseIterable, Identifiable {
         case .network: "Network"
         case .battery: "Battery"
         case .storage: "Storage"
+        case .weekly: "Weekly report"
         case .device: "Device"
         case .sessions: "Sessions"
         case .widgets: "Widgets"
@@ -32,6 +33,7 @@ enum DashboardPage: String, CaseIterable, Identifiable {
         case .network: "network"
         case .battery: "battery.75percent"
         case .storage: "cylinder.split.1x2"
+        case .weekly: "calendar"
         case .device: "laptopcomputer"
         case .sessions: "record.circle"
         case .widgets: "square.grid.2x2"
@@ -53,6 +55,8 @@ struct DashboardView: View {
     var cpuHistory: [CPUPoint] = []
     /// Long-term records for the Battery page (nil in previews).
     var logs: UsageLogs? = nil
+    /// Screenshots: a sample week instead of saved history.
+    var weeklySample: (log: DayLog, now: Date)? = nil
     var isSampleData = false
     var appGroupAvailable = true
     var modelName: String? = nil
@@ -69,6 +73,13 @@ struct DashboardView: View {
     /// Custom widget designs (Widgets page). Previews/screenshots pass a sample store.
 
     @AppStorage("dashboardPage") private var page: DashboardPage = .overview
+    /// Share card being shown (Overview or Weekly report "Share").
+    @State private var shareWeek: ShareRequest?
+
+    struct ShareRequest: Identifiable {
+        let id = UUID()
+        var week: WeeklyReport?
+    }
     @AppStorage(Pref.hardwareInfo) private var showHardwarePage = true
     @Environment(\.playground) private var playground
     @AppStorage(SettingsKey.visualStyle) private var style = SettingsDefaults.visualStyle
@@ -104,13 +115,28 @@ struct DashboardView: View {
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .frame(minWidth: 1040, minHeight: 680)
+        .sheet(item: $shareWeek) { request in
+            if let snapshot {
+                ShareCardSheet(content: ShareCardContent(snapshot: snapshot.redacted, hardware: hardware.map { var h = $0; h.serialNumber = nil; return h },
+                                                         modelName: modelName, week: request.week ?? currentWeek))
+            }
+        }
+    }
+
+    /// This week's report for the share card, when there's history.
+    private var currentWeek: WeeklyReport? {
+        guard let logs else { return nil }
+        let start = WeeklyReport.weekStart(containing: .now)
+        let keys = (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: start) }.map { EnergyDay.key(for: $0) }
+        let r = WeeklyReport.build(weekStarting: start, log: logs.dayLog, energy: logs.energy(for: keys), health: logs.health)
+        return r.isEmpty ? nil : r
     }
 
     // MARK: Sidebar
 
     private static let sidebarSections: [(title: String, pages: [DashboardPage])] = [
         ("Monitor", [.overview, .performance, .temperatures, .network]),
-        ("Health", [.diagnose, .battery, .storage]),
+        ("Health", [.diagnose, .battery, .storage, .weekly]),
         ("Device", [.device, .sessions, .widgets]),
     ]
 
@@ -264,6 +290,10 @@ struct DashboardView: View {
             if isSampleData { SampleBadge() }
             if page == .overview {
                 VisualStylePicker()
+                if snapshot != nil {
+                    Button { shareWeek = ShareRequest(week: nil) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                        .help("Make an image of your Mac and its stats to post")
+                }
             }
             StatusPill(text: "LIVE")
             if let snapshot {
@@ -312,6 +342,12 @@ struct DashboardView: View {
                             scanner: storageScanner ?? ownScanner)
         case .network:
             NetworkPageView(snapshot: s, history: networkHistory, usage: logs?.network)
+        case .weekly:
+            WeeklyReportView(log: logs?.dayLog ?? weeklySample?.log ?? DayLog(),
+                             energy: { [logs] keys in logs?.energy(for: keys) ?? [:] },
+                             health: logs?.health ?? HealthHistory(),
+                             now: weeklySample?.now ?? .now,
+                             onShare: { shareWeek = ShareRequest(week: $0) })
         case .device:
             if let hardware {
                 DeviceSpecsView(report: hardware, live: s)
@@ -680,7 +716,7 @@ struct DashboardView: View {
                             now: s.timestamp, chargeLog: logs?.charge ?? ChargeLog(), charger: s.charger,
                             model: hardware?.modelName,
                             energyToday: logs?.today, loadEnergyDays: { [logs] n in logs?.days(n) ?? [] },
-                            healthHistory: logs?.health)
+                            healthHistory: logs?.health, dayLog: logs?.dayLog ?? DayLog())
         } else {
             DashCard {
                 Label("This Mac has no battery.", systemImage: "powerplug")

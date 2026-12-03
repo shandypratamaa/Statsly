@@ -487,3 +487,79 @@ struct PlaygroundTests {
         #expect(JunkRules.kind(name: "notes.txt", bytes: 9_000_000, lastUsed: daysAgo(900), now: now) == nil)
     }
 }
+
+@Suite struct WeeklyReportTests {
+    var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }
+
+    func snapshot(_ time: Date, temp: Double, load: Double, app: String, cycles: Int, free: UInt64) -> Snapshot {
+        var s = Snapshot.mock
+        s.timestamp = time
+        s.thermal?.cpuCelsius = temp
+        s.thermal?.state = temp >= 95 ? .serious : .nominal
+        s.cpu?.totalLoad = load
+        s.processes = [ProcessUsage(name: app, cpu: 2, memoryBytes: 1)]
+        s.battery?.cycleCount = cycles
+        s.storage?.availableBytes = free
+        return s
+    }
+
+    @Test func missingDaysHottestDayAndTotals() {
+        let cal = calendar
+        let monday = cal.date(from: DateComponents(year: 2026, month: 11, day: 23))!   // a Monday
+        #expect(WeeklyReport.weekStart(containing: cal.date(byAdding: .day, value: 3, to: monday)!, calendar: cal) == monday)
+        var log = DayLog()
+        // Monday: cool, Safari. Wednesday: hot, Chrome. Other days: Statsly not running.
+        for i in 0..<120 {
+            let t = monday.addingTimeInterval(Double(i) * 5)
+            let key = EnergyDay.key(for: t, calendar: cal)
+            log.add(snapshot(t, temp: 55, load: 0.2, app: "Safari", cycles: 100, free: 200_000_000_000), seconds: 5, day: key)
+        }
+        let wednesday = cal.date(byAdding: .day, value: 2, to: monday)!
+        for i in 0..<120 {
+            let t = wednesday.addingTimeInterval(Double(i) * 5)
+            let key = EnergyDay.key(for: t, calendar: cal)
+            log.add(snapshot(t, temp: i == 60 ? 99 : 88, load: 0.9, app: "Chrome", cycles: 103, free: 190_000_000_000), seconds: 5, day: key)
+        }
+        let now = cal.date(byAdding: .day, value: 4, to: monday)!   // Friday
+        let report = WeeklyReport.build(weekStarting: monday, log: log, energy: [:], health: HealthHistory(), now: now, calendar: cal)
+        #expect(report.days.count == 7)
+        #expect(report.recordedDays.map(\.key) == ["2026-11-23", "2026-11-25"])
+        #expect(report.missedDays.map(\.key) == ["2026-11-24", "2026-11-26", "2026-11-27"])   // Sat, Sun still ahead
+        #expect(report.days.filter(\.isFuture).count == 2)
+        #expect(report.hottestDay?.day.key == "2026-11-25")
+        #expect(report.hottestDay?.celsius == 99)
+        #expect(report.heatApp?.name == "Chrome")
+        #expect(report.heatApp?.whileHot == true)
+        #expect(report.cyclesUsed == 3)
+        #expect(report.storageGrowth == 10_000_000_000)
+        #expect(abs(report.monitoredHours - 2 * 600.0 / 3600) < 0.01)
+        let wed = report.days[2].record!
+        #expect(wed.hotSeconds == 600)
+        #expect(wed.throttledSeconds == 5)
+    }
+
+    @Test func emptyWeek() {
+        let cal = calendar
+        let monday = cal.date(from: DateComponents(year: 2026, month: 11, day: 23))!
+        let report = WeeklyReport.build(weekStarting: monday, log: DayLog(), energy: [:], health: HealthHistory(),
+                                        now: monday.addingTimeInterval(30 * 86_400), calendar: cal)
+        #expect(report.isEmpty)
+        #expect(report.missedDays.count == 7)
+        #expect(report.heatApp == nil)
+    }
+
+    @Test func cyclesForecast() {
+        var h = HealthHistory()
+        h.record(day: "2026-11-01", maximumCapacity: 0.97, cycleCount: 100)
+        h.record(day: "2026-11-29", maximumCapacity: 0.96, cycleCount: 112)
+        let perWeek = h.cyclesPerWeek(calendar: calendar)!
+        #expect(abs(perWeek - 3) < 0.01)
+        let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 29))!
+        let reach = h.reachesCycles(1_000, now: now, calendar: calendar)!
+        #expect(abs(reach.timeIntervalSince(now) / 86_400 / 7 - 296) < 1)
+    }
+}

@@ -32,7 +32,7 @@ Statsly isn't notarized by Apple yet, so the first time you open it macOS stops 
 
 Statsly opens, and from then on it opens normally.
 
-**Updates are built in.** Statsly checks GitHub for new versions (it asks first) and installs them with one click. You can also choose **Statsly › Check for Updates…** at any time. Every update is signed, and Statsly refuses anything that isn't.
+**Updates are built in.** Statsly checks GitHub for new versions (it asks first) and installs them with one click. Usually only the changed parts are downloaded. You can also choose **Statsly › Check for Updates…** at any time. Every update is signed, and Statsly refuses anything that isn't.
 
 Requires macOS 15.6 or later on an Apple Silicon Mac.
 
@@ -43,10 +43,14 @@ Requires macOS 15.6 or later on an Apple Silicon Mac.
 - **Performance:** CPU per core (performance and efficiency), GPU, memory pressure and swap, with history.
 - **Temperatures:** the important sensors first, every sensor on request, and the fans.
 - **Battery:** health, cycles, real charging watts, time to full or empty, and which apps use the energy.
+- **Battery forecast:** when health is likely to reach 80% and the battery 1,000 cycles at your pace, plus your charging habits over the last 7 days (hours at 100%, charging while hot) with tips.
+- **Weekly report:** Monday to Sunday at a glance: the hottest day, the app behind the heat, the biggest battery drain, cycles used and storage growth, with a day-by-day list. Days Statsly wasn't running are marked as "nothing recorded". Optional Monday notification.
 - **Storage:** a live breakdown of what fills your disk, external drives, and a **Junk finder** for old screenshots, unused PDFs and images, and leftover installers. You choose which folders it looks in, and nothing is removed unless you move it to the Trash yourself.
 - **Network:** live speeds and usage history.
 - **Sessions:** record a game, render or export, then replay how your Mac handled it.
 - **Menu bar:** CPU, temperatures, network or custom stats in the menu bar, and the live 3D MacBook in the popover.
+- **Control Center** (macOS 26): live controls for temperature and fan, CPU, memory, battery, network and free space, plus Record session and Weekly report. Control Center › Edit Controls › Statsly.
+- **Share card:** turn your 3D Mac and its stats (and this week's highlights) into an image to post. Never includes your serial number or network details.
 - **Desktop widgets:** 16 designs in small, medium and large. Right-click the desktop › Edit Widgets… › search "Statsly".
 - **Themes:** Statsly, Ocean, Forest, Sunset, Mountain, Rain and Sunny.
 - **Playground:** try Statsly as a different MacBook (M4, M4 Pro, M4 Max, Air) and drive every reading by hand. Battery, storage and widgets keep showing your real Mac.
@@ -54,6 +58,10 @@ Requires macOS 15.6 or later on an Apple Silicon Mac.
 | Menu bar | Widgets |
 |---|---|
 | ![Menu bar popover](docs/screenshots/popover-3d.png) | ![Widgets](docs/screenshots/widgets.png) |
+
+| Weekly report | Share card |
+|---|---|
+| ![Weekly report](docs/screenshots/weekly-report.png) | ![Share card](docs/screenshots/share-card.png) |
 
 | Diagnose | Storage |
 |---|---|

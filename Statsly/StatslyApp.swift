@@ -132,7 +132,10 @@ struct StatslyApp: App {
                 .environment(\.appUpdater, updater)
                 .environment(\.playground, playground)
                 .modifier(PauseAnimationsWhenInactive())
+                // Links from Control Center controls: statsly://page/<page>, statsly://record
+                .onOpenURL { StatslyLink.open($0, sampler: sampler) }
         }
+        .handlesExternalEvents(matching: ["statsly"])
         .commands {
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") { updater.checkForUpdates() }
@@ -303,5 +306,25 @@ private struct ThemedSettingsWindow: View {
         }
         .frame(minWidth: 980, minHeight: 720)
         .id(theme)
+    }
+}
+
+/// statsly:// links (Control Center controls): open a dashboard page, or start/stop recording.
+@MainActor
+enum StatslyLink {
+    static func open(_ url: URL, sampler: Sampler) {
+        guard url.scheme == "statsly" else { return }
+        switch url.host() {
+        case "page":
+            if let page = DashboardPage(rawValue: url.lastPathComponent) {
+                UserDefaults.standard.set(page.rawValue, forKey: "dashboardPage")
+            }
+        case "record":
+            if sampler.recordingSince == nil { sampler.startRecording() } else { sampler.stopRecording() }
+            UserDefaults.standard.set(DashboardPage.sessions.rawValue, forKey: "dashboardPage")
+        default:
+            break
+        }
+        NSApp.activate()
     }
 }

@@ -26,3 +26,8 @@ jobs:
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern appcast.xml --dir /tmp/feed
           grep -q 'sparkle:edSignature' /tmp/feed/appcast.xml || { echo "::error::appcast.xml is not signed"; exit 1; }
           grep -q "releases/download/$TAG/" /tmp/feed/appcast.xml || { echo "::error::appcast.xml points at another release"; exit 1; }
+          # Every delta update the feed offers must be attached, or those updates would fail
+          # (Sparkle then falls back to the full download, but it's still a mistake).
+          for delta in $(grep -o '[^/"]*\.delta' /tmp/feed/appcast.xml | sort -u); do
+            echo "$assets" | grep -qx "$delta" || { echo "::error::$delta is in appcast.xml but not attached to $TAG"; exit 1; }
+          done
