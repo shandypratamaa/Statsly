@@ -15,6 +15,7 @@ struct ModuleDropdown: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            UpdateBanner(compact: true)
             if let s = snapshot {
                 header(s)
                 graph

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import StatslyUpdater
 import StatslyCore
 
 /// Renders README screenshots from mock data (never real sensors, so nothing private
@@ -368,6 +369,13 @@ enum Screenshots {
         save(DiagnoseOverviewCard(navigate: { _ in }).padding(28).frame(width: 1100)
                 .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
              "overview-diagnose-card", in: directory)
+        let sampleUpdater = AppUpdater(sampleUpdate: .init(version: "1.4", build: "23", date: now))
+        save(UpdateBanner().environment(\.appUpdater, sampleUpdater).padding(28).frame(width: 1100)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "update-banner", in: directory)
+        save(MenuBarView(snapshot: .mock).environment(\.appUpdater, sampleUpdater).padding(14).frame(width: 340)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "update-banner-popover", in: directory)
     }
 
     private static func save(_ view: some View, _ name: String, in directory: URL) {

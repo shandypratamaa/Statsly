@@ -98,6 +98,7 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
+                    UpdateBanner()
                     if let playground, playground.enabled {
                         PlaygroundBanner(store: playground)
                     }

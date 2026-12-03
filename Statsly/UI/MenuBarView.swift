@@ -22,6 +22,7 @@ struct MenuBarView: View {
                 if isSampleData { SampleBadge() }
                 VisualStylePicker().controlSize(.small)
             }
+            UpdateBanner(compact: true)
 
             if let snapshot {
                 switch style {
