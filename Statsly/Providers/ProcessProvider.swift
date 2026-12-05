@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Synchronization
 import StatslyCore
 
 /// Heaviest apps by CPU and memory (`proc_pid_rusage`, public), plus power per app from
@@ -25,6 +26,8 @@ nonisolated final class ProcessProvider: MetricProvider {
 
     private struct Sample {
         var cpuTicks: UInt64
+        /// Wake-ups from idle so far (Activity Monitor's "Idle Wake Ups").
+        var wakeups: UInt64
     }
 
     private struct ProcessName {
@@ -96,12 +99,16 @@ nonisolated final class ProcessProvider: MetricProvider {
 
         // CPU and memory per app.
         var apps: [String: ProcessUsage] = [:]
+        var wakeupsByApp: [String: Double] = [:]
         for (pid, sample) in current.samples {
             guard let info = names[pid] else { continue }
             let name = info.name
             var cpu = 0.0
             if let old = before[pid], sample.cpuTicks >= old.cpuTicks {
                 cpu = Double(sample.cpuTicks - old.cpuTicks) * ticksToNanos / 1e9 / interval
+            }
+            if let old = before[pid], sample.wakeups >= old.wakeups {
+                wakeupsByApp[name, default: 0] += Double(sample.wakeups - old.wakeups) / interval
             }
             var app = apps[name] ?? ProcessUsage(name: name, cpu: 0, memoryBytes: 0, watts: wattsByApp[name], processCount: 0,
                                                  bundlePath: info.bundlePath)
@@ -121,6 +128,21 @@ nonisolated final class ProcessProvider: MetricProvider {
 
         snapshot.processes = lastProcesses
         snapshot.appEnergy = lastEnergy
+
+        // Every app (not just the top few) for the App Impact ledger. Apps that only show up in
+        // energy accounting (root daemons) get energy only.
+        var impact: [AppImpactSample] = apps.values.compactMap { app in
+            let wake = wakeupsByApp[app.name] ?? 0
+            let watts = wattsByApp[app.name]
+            guard app.bundlePath != nil || app.cpu >= 0.001 || (watts ?? 0) >= 0.01 || wake >= 1
+                    || app.memoryBytes >= 20_000_000 else { return nil }
+            return AppImpactSample(name: app.name, bundlePath: app.bundlePath, cpu: app.cpu, memoryBytes: app.memoryBytes,
+                                   wakeupsPerSecond: wake, watts: watts)
+        }
+        for (name, watts) in wattsByApp where apps[name] == nil && watts >= 0.01 {
+            impact.append(AppImpactSample(name: name, cpu: 0, memoryBytes: 0, wakeupsPerSecond: 0, watts: watts))
+        }
+        ImpactFeed.shared.publish(impact, interval: interval, at: now)
     }
 
     /// Name for a coalition: the app among its members (not an Apple helper if possible),
@@ -155,7 +177,8 @@ nonisolated final class ProcessProvider: MetricProvider {
                 }
             }
             guard result == 0 else { continue }
-            samples[pid] = Sample(cpuTicks: usage.ri_user_time &+ usage.ri_system_time)
+            samples[pid] = Sample(cpuTicks: usage.ri_user_time &+ usage.ri_system_time,
+                                  wakeups: usage.ri_pkg_idle_wkups)
             footprints[pid] = usage.ri_phys_footprint
         }
 
@@ -247,5 +270,31 @@ nonisolated enum Coalitions {
         buffer.initializeMemory(as: UInt8.self, repeating: 0, count: bufferSize)
         guard resourceUsage(coalition, buffer, bufferSize) == 0 else { return nil }
         return buffer.load(fromByteOffset: energyOffset, as: UInt64.self)
+    }
+}
+
+/// Hands each process scan's per-app figures to the App Impact ledger. A scan runs every
+/// ~6 s; the ledger takes the latest one once per scan, so nothing is counted twice.
+nonisolated final class ImpactFeed: Sendable {
+    static let shared = ImpactFeed()
+
+    struct Batch: Sendable {
+        var samples: [AppImpactSample]
+        var interval: TimeInterval
+        var date: Date
+    }
+
+    private let pending = Mutex<Batch?>(nil)
+
+    func publish(_ samples: [AppImpactSample], interval: TimeInterval, at date: Date) {
+        pending.withLock { $0 = Batch(samples: samples, interval: interval, date: date) }
+    }
+
+    /// The scan since the last call, if any.
+    func take() -> Batch? {
+        pending.withLock { value in
+            defer { value = nil }
+            return value
+        }
     }
 }

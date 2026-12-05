@@ -393,14 +393,17 @@ private struct ScoreRing: View {
     let status: HealthStatus
     @State private var shown: Double = 0
 
+    init(score: Int?, status: HealthStatus) {
+        self.score = score
+        self.status = status
+        // Images draw the filled ring; the app animates it in.
+        _shown = State(initialValue: Screenshots.isRendering ? Double(score ?? 0) / 100 : 0)
+    }
+
     var body: some View {
         ZStack {
             Circle().stroke(.white.opacity(0.07), lineWidth: 14)
-            Circle()
-                .trim(from: 0, to: shown)
-                .stroke(AngularGradient(colors: [status.color.opacity(0.6), status.color], center: .center),
-                        style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+            ScoreArc(fraction: shown)
             VStack(spacing: 0) {
                 Text(score.map(String.init) ?? "—")
                     .font(.system(size: 50, weight: .bold, design: .rounded)).monospacedDigit()
@@ -411,6 +414,45 @@ private struct ScoreRing: View {
         .onChange(of: score) { _, new in withAnimation(.easeOut(duration: 0.9)) { shown = Double(new ?? 0) / 100 } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(score.map { "Health score \($0) of 100, \(status.title)" } ?? "No score yet")
+    }
+
+    /// Gradient over only the drawn arc. A full-circle gradient wraps around, so the rounded start
+    /// cap (just before 0°) took the end color and showed as a bright dot.
+    static func arcGradient(_ colors: [Color], to fraction: Double) -> AngularGradient {
+        let pad = 8.0 // degrees, covers the round caps
+        return AngularGradient(colors: colors, center: .center,
+                               startAngle: .degrees(-pad), endAngle: .degrees(max(fraction, 0.01) * 360 + pad))
+    }
+}
+
+/// The filled part of the score ring: red at 0, yellow mid-way, green near 100, so the tip's
+/// color tells the score. Animatable, so the tip color follows the arc as it fills.
+private struct ScoreArc: View, Animatable {
+    var fraction: Double
+    var animatableData: Double {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    var body: some View {
+        let scale = GaugeColorScale.health
+        let width = 14.0
+        ZStack {
+            // Butt caps: a round cap would reach past 0° and pick up the gradient's far end.
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(AngularGradient(stops: scale.stops, center: .center, startAngle: .zero, endAngle: .degrees(360)),
+                        style: StrokeStyle(lineWidth: width, lineCap: .butt))
+            // Round ends drawn as dots in the exact color at each end.
+            Circle()
+                .trim(from: 0, to: 0.0001)
+                .stroke(scale.blended(at: 0), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            Circle()
+                .trim(from: max(fraction - 0.0001, 0), to: fraction)
+                .stroke(scale.blended(at: fraction), style: StrokeStyle(lineWidth: width, lineCap: .round))
+        }
+        .rotationEffect(.degrees(-90))
+        .opacity(fraction > 0.001 ? 1 : 0)
     }
 }
 
@@ -424,7 +466,7 @@ private struct ScanningRing: View {
                 Circle().stroke(.white.opacity(0.07), lineWidth: 14)
                 Circle()
                     .trim(from: 0, to: 0.28)
-                    .stroke(AngularGradient(colors: [Theme.accent.opacity(0), Theme.accent], center: .center),
+                    .stroke(ScoreRing.arcGradient([Theme.accent.opacity(0), Theme.accent], to: 0.28),
                             style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(t * 220))
                 Image(systemName: "stethoscope")

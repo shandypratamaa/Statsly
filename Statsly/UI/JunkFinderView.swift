@@ -20,6 +20,8 @@ struct JunkFinderPage: View {
     @State private var byFolder = false
     @State private var selection: String?
     @State private var confirmTrash: [DiscoveredFile] = []
+    @State private var askingAccess = false
+    @State private var stillDenied: [String]?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -69,12 +71,66 @@ struct JunkFinderPage: View {
                     }
                 }
                 if store.isScanning { progress }
+                if let blocked = store.result?.unreadable, !blocked.isEmpty, !store.isScanning {
+                    accessBanner(blocked)
+                }
                 locations
                 if FileDiscoveryStore.roots().isEmpty {
                     Label("Every folder is switched off. Turn on at least one to scan.", systemImage: "exclamationmark.circle")
                         .font(.callout).foregroundStyle(GaugeColorScale.yellow)
                 }
             }
+        }
+    }
+
+    // MARK: Folder access
+
+    /// Folders macOS didn't let Statsly read, with Ask Again (brings back macOS's prompt).
+    private func accessBanner(_ paths: [String]) -> some View {
+        let names = paths.map { URL(fileURLWithPath: $0).lastPathComponent }
+        let canAsk = paths.contains { FolderAccess.service(for: URL(fileURLWithPath: $0)) != nil }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "lock.fill").foregroundStyle(GaugeColorScale.yellow)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Statsly can't look in \(ListFormatter.localizedString(byJoining: names))")
+                        .font(.callout.weight(.semibold))
+                    Text(stillDenied.map { $0.isEmpty ? "Access allowed. Scanning again…" : "Still not allowed. Turn Statsly on in System Settings › Privacy & Security › Files and Folders, or give it Full Disk Access." }
+                         ?? "macOS asked earlier and access wasn't allowed, so macOS won't ask again by itself. Ask Again shows the macOS prompt once more. Statsly only reads these folders.")
+                        .font(.caption).foregroundStyle(Theme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 10) {
+                if canAsk {
+                    Button {
+                        askAgain(paths)
+                    } label: {
+                        Label(askingAccess ? "Waiting for your answer…" : "Ask Again", systemImage: "hand.raised")
+                    }
+                    .buttonStyle(AccentButtonStyle())
+                    .disabled(askingAccess)
+                }
+                Button("Open System Settings") { FolderAccess.openSettings(fullDiskAccess: !canAsk) }
+                    .controlSize(.small)
+            }
+            .padding(.leading, 26)
+        }
+        .padding(12)
+        .background(GaugeColorScale.yellow.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(GaugeColorScale.yellow.opacity(0.4)))
+    }
+
+    private func askAgain(_ paths: [String]) {
+        askingAccess = true
+        stillDenied = nil
+        let urls = paths.map { URL(fileURLWithPath: $0, isDirectory: true) }
+        Task {
+            // Off the main thread: reading the folder waits while macOS shows its prompt.
+            let denied = await Task.detached(priority: .userInitiated) { FolderAccess.askAgain(for: urls) }.value
+            askingAccess = false
+            stillDenied = denied.map(\.path)
+            if denied.count < urls.count { store.scan() }
         }
     }
 

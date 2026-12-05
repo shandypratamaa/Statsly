@@ -23,6 +23,7 @@ struct MenuBarView: View {
                 VisualStylePicker().controlSize(.small)
             }
             UpdateBanner(compact: true)
+            HangBanner(compact: true)
 
             if let snapshot {
                 switch style {

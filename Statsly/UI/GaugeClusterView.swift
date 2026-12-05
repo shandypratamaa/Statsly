@@ -28,6 +28,8 @@ enum GaugeColorScale: Equatable {
     case heat
     /// Low is bad (red), high is good (green): battery level.
     case charge
+    /// Health score: red, then yellow, then green, matching the score's status bands.
+    case health
 
     static let green = Color(red: 0.18, green: 0.90, blue: 0.55)
     static let lime = Color(red: 0.62, green: 0.90, blue: 0.30)
@@ -45,7 +47,21 @@ enum GaugeColorScale: Equatable {
             [.init(color: Self.red, location: 0), .init(color: Self.orange, location: 0.12),
              .init(color: Self.yellow, location: 0.25), .init(color: Self.lime, location: 0.45),
              .init(color: Self.green, location: 0.7), .init(color: Self.green, location: 1)]
+        case .health:
+            [.init(color: Self.red, location: 0), .init(color: Self.red, location: 0.12),
+             .init(color: Self.orange, location: 0.4), .init(color: Self.yellow, location: 0.62),
+             .init(color: Self.lime, location: 0.78), .init(color: Theme.accent, location: 0.9),
+             .init(color: Theme.accent, location: 1)]
         }
+    }
+
+    /// The scale's color at `fraction`, blended between stops like the drawn gradient.
+    func blended(at fraction: Double) -> Color {
+        let f = min(max(fraction.isFinite ? fraction : 0, 0), 1)
+        let stops = stops
+        guard let upper = stops.firstIndex(where: { $0.location >= f }), upper > 0 else { return stops[0].color }
+        let a = stops[upper - 1], b = stops[upper]
+        return a.color.mix(with: b.color, by: (f - a.location) / max(b.location - a.location, 0.0001))
     }
 
     /// The scale's color at `fraction` (for icons and captions that match the dial).

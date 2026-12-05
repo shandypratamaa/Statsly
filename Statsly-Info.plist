@@ -13,6 +13,14 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Hardware Test shows a live preview so you can check the camera works. Nothing is recorded or saved.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Hardware Test shows a live level meter so you can check the microphone works. Nothing is recorded or saved.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Hardware Test checks that Location Services can find this Mac. The location is shown only on screen and never saved.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Hardware Test checks that Location Services can find this Mac. The location is shown only on screen and never saved.</string>
 	<key>SUPublicEDKey</key>
 	<string>aYsbf9K4yY1CCDwHt8sUypggc9C4IvNJCzsMqDTxjm8=</string>
 	<key>StatslyGitHubRepo</key>

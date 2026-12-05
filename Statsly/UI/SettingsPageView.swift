@@ -565,6 +565,8 @@ private struct SystemSettings: View {
     @AppStorage(Pref.notificationsEnabled) private var notifications = false
     @AppStorage(Pref.menuBarEnabled) private var menuBar = true
     @AppStorage(Pref.hardwareInfo) private var hardwareInfo = true
+    @AppStorage(Pref.watchHangs) private var watchHangs = true
+    @AppStorage(Pref.hangNotifications) private var hangNotify = false
     @State private var notificationsDenied = false
 
     var body: some View {
@@ -617,6 +619,21 @@ private struct SystemSettings: View {
                           isOn: $batteryHealth, disabled: !battery)
                 ToggleRow(icon: "bolt", title: "Show charging status", detail: "The charger card on the Battery page.",
                           isOn: $chargingStatus, last: true, disabled: !battery)
+            }
+            SettingsGroup(icon: "exclamationmark.octagon", title: "Apps", subtitle: "Apps that stop responding.") {
+                ToggleRow(icon: "hourglass", title: "Watch for apps that stop responding",
+                          detail: HangWatcher.isSupported
+                              ? "Shows a banner with Wait or Force Quit. Statsly never quits an app by itself."
+                              : "Not available on this version of macOS.",
+                          isOn: Binding(get: { watchHangs }, set: { on in
+                              watchHangs = on
+                              HangWatcher.shared.update()
+                          }), disabled: !HangWatcher.isSupported)
+                ToggleRow(icon: "bell.badge", title: "Notify when an app stops responding",
+                          isOn: Binding(get: { hangNotify }, set: { on in
+                              hangNotify = on
+                              if on { enableNotifications() }
+                          }), last: true, disabled: !watchHangs || !HangWatcher.isSupported)
             }
             SettingsGroup(icon: "internaldrive", title: "Storage", subtitle: "Disks and space.") {
                 ToggleRow(icon: "internaldrive", title: "Enable storage monitoring", isOn: $storage)
@@ -841,7 +858,7 @@ private struct AdvancedSettings: View {
 
     private var confirmMessage: String {
         switch confirm {
-        case .clearHistory: "Deletes app energy history, the charge history and network data usage. Battery health history and recorded sessions are kept. This can't be undone."
+        case .clearHistory: "Deletes app energy and App Impact history, the charge history and network data usage. Battery health history and recorded sessions are kept. This can't be undone."
         case .clearCache: "The storage breakdown and widget history are rebuilt automatically."
         case .resetAdvanced: "Sampling, background, performance, cleanup, diagnostics and developer options go back to their defaults."
         case .restoreAll: "Every Statsly setting goes back to its default. Your data, sessions and widget designs are kept."

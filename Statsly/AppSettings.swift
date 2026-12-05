@@ -71,6 +71,10 @@ nonisolated enum Pref {
     static let menuBarInterval = "menuBar.interval"
     static let menuBarIntervalOptions: [(seconds: Double, title: String)] = [(1, "Every second"), (2, "Every 2 seconds"), (5, "Every 5 seconds")]
 
+    /// Apps › watch for apps that stop responding (banner with Wait / Force Quit).
+    static let watchHangs = "apps.watchHangs"
+    static let hangNotifications = "apps.hangNotify"
+
     /// Colour theme (AppTheme raw value).
     static let theme = "appearance.theme"
 
@@ -91,7 +95,7 @@ nonisolated enum Pref {
         backgroundMonitoring: true, historyRetentionHours: 24 * 30, lowPowerMonitoring: false,
         reduceBackgroundCPU: false, pauseAnimationsInactive: true, optimizeMemory: false, autoCleanup: true,
         diagnosticLogging: false, developerMode: false, debugLogging: false, rawMetrics: false,
-        widgetRefresh: 60.0, menuBarInterval: 2.0,
+        widgetRefresh: 60.0, menuBarInterval: 2.0, watchHangs: true, hangNotifications: false,
     ]
 
     static let advancedKeys: [String] = [

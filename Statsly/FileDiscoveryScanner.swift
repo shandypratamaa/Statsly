@@ -111,7 +111,11 @@ nonisolated enum FileDiscoveryScanner {
         var unreadable: [String] = []
 
         for root in roots {
-            guard FileManager.default.isReadableFile(atPath: root.path) else {
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory), isDirectory.boolValue else { continue }
+            // A real read: macOS privacy protection (Desktop, Documents, Downloads, drives)
+            // passes the permission check but refuses the listing.
+            guard FileManager.default.isReadableFile(atPath: root.path), !FolderAccess.isDenied(root) else {
                 unreadable.append(root.path)
                 continue
             }

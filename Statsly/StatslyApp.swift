@@ -27,6 +27,9 @@ struct StatslyApp: App {
         // Menu bar items are AppKit status items (Settings › Menu Bar); they appear once
         // the launch screens are done (LaunchState.menuBarShown).
         MenuBarController.install(sampler: sampler, hardware: hardware)
+        // Reliability: watch for apps that stop responding; note how long this boot took.
+        HangWatcher.shared.update()
+        Task.detached(priority: .background) { StartupTracker.recordCurrentBoot() }
         // Debug aid: `Statsly --print-hardware-report` prints the report (never the serial) and exits.
         if CommandLine.arguments.contains("--print-hardware-report") {
             var report = HardwareInfoProvider.read()
@@ -130,6 +133,50 @@ struct StatslyApp: App {
                 let opened = r.files.filter { $0.lastOpened != nil }.count
                 print("with Spotlight open date: \(opened) of \(r.files.count)")
                 for g in r.duplicateGroups.prefix(3) { print("dup: \(g.map { ($0 as NSString).lastPathComponent })") }
+            }
+            exit(0)
+        }
+        // Debug aid: `Statsly --print-reliability` prints startup times, recent crashes and apps not responding.
+        if CommandLine.arguments.contains("--print-reliability") {
+            if let r = StartupTracker.measureCurrentBoot() {
+                print("boot \(r.bootDate) → login screen \(r.toLoginScreen.map { String(format: "%.1f s", $0) } ?? "-"), login \(r.loginDate.map { "\($0)" } ?? "-") → desktop \(r.loginToDesktop.map { String(format: "%.1f s", $0) } ?? "-")")
+            }
+            let groups = CrashGroup.group(CrashReportReader.read())
+            print("\ncrashes (30 days): \(groups.count) apps")
+            for g in groups {
+                print("  \(g.appName) ×\(g.reports.count), last \(g.latest.date): \(g.latest.explanation) | \(g.advice())")
+                if let reason = g.latest.reason { print("    \(reason.prefix(120))") }
+            }
+            let me = ProcessInfo.processInfo.processIdentifier
+            let hung = NSWorkspace.shared.runningApplications
+                .filter { $0.activationPolicy == .regular && $0.processIdentifier != me && Unresponsive.check($0.processIdentifier) }
+            print("\nnot responding (check \(Unresponsive.isAvailable ? "available" : "unavailable")): \(hung.map { $0.localizedName ?? "?" })")
+            exit(0)
+        }
+        // Debug aid: `Statsly --print-impact <seconds>` samples processes and prints App Impact rankings.
+        if let flag = CommandLine.arguments.firstIndex(of: "--print-impact") {
+            let seconds = CommandLine.arguments.count > flag + 1 ? Double(CommandLine.arguments[flag + 1]) ?? 20 : 20
+            let provider = ProcessProvider()
+            var day = ImpactDay(day: "debug")
+            let end = Date.now.addingTimeInterval(seconds)
+            while Date.now < end {
+                Thread.sleep(forTimeInterval: ProcessProvider.minimumInterval)
+                var s = Snapshot(timestamp: .now)
+                provider.update(&s)
+                if let b = ImpactFeed.shared.take() { day.add(b.samples, seconds: b.interval, onBattery: false) }
+            }
+            print("sampled \(Int(day.sampledSeconds)) s, \(day.apps.count) apps")
+            for metric in ImpactMetric.allCases {
+                print("\n[\(metric.title)]")
+                for row in day.ranked(metric).prefix(6) {
+                    let v: String = switch metric {
+                    case .energy: String(format: "%.4f Wh", row.value)
+                    case .cpu: String(format: "%.1f core-s", row.value)
+                    case .memory: Format.bytes(UInt64(row.value))
+                    case .wakeups: String(format: "%.0f /s", row.value)
+                    }
+                    print("  \(row.name): \(v) (\(Format.percent(row.share))) active \(Int(row.totals.activeSeconds)) s")
+                }
             }
             exit(0)
         }

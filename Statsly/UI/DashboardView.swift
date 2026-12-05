@@ -3,7 +3,7 @@ import StatslyCore
 
 /// Pages in the dashboard sidebar.
 enum DashboardPage: String, CaseIterable, Identifiable {
-    case overview, diagnose, performance, temperatures, network, battery, storage, junk, weekly, device, sessions, widgets, settings
+    case overview, diagnose, performance, apps, temperatures, network, battery, storage, junk, reliability, weekly, device, hardware, sessions, widgets, settings
 
     var id: String { rawValue }
 
@@ -12,6 +12,8 @@ enum DashboardPage: String, CaseIterable, Identifiable {
         case .overview: "Overview"
         case .diagnose: "Diagnose"
         case .performance: "Performance"
+        case .apps: "App Impact"
+        case .reliability: "Reliability"
         case .temperatures: "Temperatures"
         case .network: "Network"
         case .battery: "Battery"
@@ -19,9 +21,18 @@ enum DashboardPage: String, CaseIterable, Identifiable {
         case .junk: "Junk Finder"
         case .weekly: "Weekly report"
         case .device: "Device"
+        case .hardware: "Hardware Test"
         case .sessions: "Sessions"
         case .widgets: "Widgets"
         case .settings: "Settings"
+        }
+    }
+
+    /// Pages that show readings refreshed every few seconds (get the "Updated" time).
+    var showsLiveData: Bool {
+        switch self {
+        case .overview, .performance, .temperatures, .network, .battery, .storage: true
+        default: false
         }
     }
 
@@ -30,6 +41,8 @@ enum DashboardPage: String, CaseIterable, Identifiable {
         case .overview: "house"
         case .diagnose: "stethoscope"
         case .performance: "chart.line.uptrend.xyaxis"
+        case .apps: "chart.bar.doc.horizontal"
+        case .reliability: "checkmark.shield"
         case .temperatures: "thermometer.medium"
         case .network: "network"
         case .battery: "battery.75percent"
@@ -37,6 +50,7 @@ enum DashboardPage: String, CaseIterable, Identifiable {
         case .junk: "sparkle.magnifyingglass"
         case .weekly: "calendar"
         case .device: "laptopcomputer"
+        case .hardware: "checklist"
         case .sessions: "record.circle"
         case .widgets: "square.grid.2x2"
         case .settings: "gearshape"
@@ -73,6 +87,8 @@ struct DashboardView: View {
     var networkHistory: [RatePoint] = []
     /// Storage breakdown (scanned on request). Previews/screenshots pass a sample.
     var storageScanner: StorageScanner? = nil
+    /// Screenshots: sample App Impact days.
+    var impactSample: [ImpactDay]? = nil
     @State private var ownScanner = StorageScanner()
     /// Custom widget designs (Widgets page). Previews/screenshots pass a sample store.
 
@@ -99,6 +115,7 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     header
                     UpdateBanner()
+                    HangBanner()
                     if let playground, playground.enabled {
                         PlaygroundBanner(store: playground)
                     }
@@ -140,9 +157,9 @@ struct DashboardView: View {
     // MARK: Sidebar
 
     private static let sidebarSections: [(title: String, pages: [DashboardPage])] = [
-        ("Monitor", [.overview, .performance, .temperatures, .network]),
-        ("Health", [.diagnose, .battery, .storage, .junk, .weekly]),
-        ("Device", [.device, .sessions, .widgets]),
+        ("Monitor", [.overview, .performance, .apps, .temperatures, .network]),
+        ("Health", [.diagnose, .reliability, .battery, .storage, .junk, .weekly]),
+        ("Device", [.device, .hardware, .sessions, .widgets]),
     ]
 
     private var sidebar: some View {
@@ -168,18 +185,25 @@ struct DashboardView: View {
             .padding(.top, 46)
             .padding(.bottom, 26)
 
-            ForEach(Self.sidebarSections, id: \.title) { section in
-                Text(section.title.uppercased())
-                    .font(.system(size: 11, weight: .semibold))
-                    .tracking(2.2)
-                    .foregroundStyle(Theme.secondaryText)
-                    .padding(.horizontal, 12)
-                    .padding(.top, 14)
-                    .padding(.bottom, 6)
-                ForEach(section.pages.filter { $0 != .device || showHardwarePage }) { sidebarItem($0) }
+            // Scrolls when the window is too short for every page.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Self.sidebarSections, id: \.title) { section in
+                        Text(section.title.uppercased())
+                            .font(.system(size: 11, weight: .semibold))
+                            .tracking(2.2)
+                            .foregroundStyle(Theme.secondaryText)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 14)
+                            .padding(.bottom, 6)
+                        ForEach(section.pages.filter { $0 != .device || showHardwarePage }) { sidebarItem($0) }
+                    }
+                }
             }
+            .scrollIndicators(.never)
+            .scrollBounceBehavior(.basedOnSize)
 
-            Spacer(minLength: 12)
+            Spacer(minLength: 8)
 
             sidebarItem(.settings)
                 .padding(.bottom, 10)
@@ -300,9 +324,7 @@ struct DashboardView: View {
                         .help("Make an image of your Mac and its stats to post")
                 }
             }
-            StatusPill(text: "LIVE")
-            if let snapshot {
-                Rectangle().fill(Theme.border).frame(width: 1, height: 20)
+            if let snapshot, page.showsLiveData {
                 Text(snapshot.timestamp.timeIntervalSinceNow > -10
                      ? "Updated just now"
                      : "Updated \(snapshot.timestamp.formatted(date: .omitted, time: .standard))")
@@ -348,6 +370,12 @@ struct DashboardView: View {
                             scanner: storageScanner ?? ownScanner)
         case .junk:
             JunkFinderPage()
+        case .apps:
+            AppImpactPage(logs: logs, sampleDays: impactSample)
+        case .reliability:
+            ReliabilityPage()
+        case .hardware:
+            HardwareTestPage()
         case .network:
             NetworkPageView(snapshot: s, history: networkHistory, usage: logs?.network)
         case .weekly:

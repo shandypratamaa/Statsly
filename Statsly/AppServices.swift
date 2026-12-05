@@ -250,6 +250,7 @@ enum DataManagement {
         let dir = UsageLogs.directory
         let fm = FileManager.default
         try? fm.removeItem(at: dir.appending(path: "Energy"))
+        try? fm.removeItem(at: dir.appending(path: "Impact"))
         try? fm.removeItem(at: dir.appending(path: "ChargeHistory.json"))
         try? fm.removeItem(at: dir.appending(path: "NetworkUsage.json"))
         try? fm.removeItem(at: dir.appending(path: "DailyLog.json"))

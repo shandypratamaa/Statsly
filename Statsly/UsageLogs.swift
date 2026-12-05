@@ -5,6 +5,7 @@ import StatslyCore
 
 /// Long-term records, stored locally in ~/Library/Application Support/Statsly:
 /// - Energy/<yyyy-MM-dd>.json — watt-hours per app per day (kept 30 days)
+/// - Impact/<yyyy-MM-dd>.json — CPU, memory, wake-ups, energy and active time per app per day
 /// - BatteryHealth.json — daily maximum capacity and charging habits
 /// - ChargeHistory.json — battery level once a minute over the last day
 /// - DailyLog.json — per-day heat, load, battery and storage (weekly report; kept ~1 year)
@@ -18,6 +19,8 @@ final class UsageLogs {
     static let maxGap: TimeInterval = 30
 
     private(set) var today: EnergyDay
+    /// App Impact: per-app CPU, memory, wake-ups, energy and active time today.
+    private(set) var impactToday: ImpactDay
     private(set) var health: HealthHistory
     private(set) var charge: ChargeLog
     /// Bytes downloaded/uploaded per hour (Settings › Network › Data usage).
@@ -29,10 +32,11 @@ final class UsageLogs {
     @ObservationIgnored private var lastSave = Date.distantPast
     @ObservationIgnored private var terminationObserver: NSObjectProtocol?
 
-    static var directory: URL {
+    nonisolated static var directory: URL {
         URL.applicationSupportDirectory.appending(path: "Statsly", directoryHint: .isDirectory)
     }
     private static var energyDirectory: URL { directory.appending(path: "Energy", directoryHint: .isDirectory) }
+    private static var impactDirectory: URL { directory.appending(path: "Impact", directoryHint: .isDirectory) }
     private static var healthFile: URL { directory.appending(path: "BatteryHealth.json") }
     private static var chargeFile: URL { directory.appending(path: "ChargeHistory.json") }
     private static var networkFile: URL { directory.appending(path: "NetworkUsage.json") }
@@ -48,6 +52,7 @@ final class UsageLogs {
     init() {
         let key = EnergyDay.key(for: .now)
         today = Self.loadDay(key) ?? EnergyDay(day: key)
+        impactToday = Self.loadImpact(key) ?? ImpactDay(day: key)
         health = Self.load(HealthHistory.self, from: Self.healthFile) ?? HealthHistory()
         charge = Self.load(ChargeLog.self, from: Self.chargeFile) ?? ChargeLog()
         network = Self.load(NetworkUsage.self, from: Self.networkFile) ?? NetworkUsage()
@@ -70,6 +75,13 @@ final class UsageLogs {
         if key != today.day {
             save()
             today = Self.loadDay(key) ?? EnergyDay(day: key)
+            impactToday = Self.loadImpact(key) ?? ImpactDay(day: key)
+        }
+        // App Impact: one batch per process scan, over the scan's own interval.
+        if let batch = ImpactFeed.shared.take(), batch.interval > 0, batch.interval <= Self.maxGap {
+            let onBattery = s.battery?.state == .discharging
+            impactToday.add(batch.samples, seconds: batch.interval, onBattery: onBattery,
+                            systemWatts: onBattery ? s.battery?.drawWatts : nil)
         }
         guard let last = lastSample else {
             // First sample since launch: note battery and storage, count no time yet.
@@ -124,9 +136,21 @@ final class UsageLogs {
         }
     }
 
+    /// App Impact for the last `count` days including today, oldest first. Missing days are skipped.
+    func impactDays(_ count: Int) -> [ImpactDay] {
+        let calendar = Calendar.current
+        return (0..<count).reversed().compactMap { offset -> ImpactDay? in
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: .now) else { return nil }
+            let key = EnergyDay.key(for: date)
+            return key == impactToday.day ? impactToday : Self.loadImpact(key)
+        }
+    }
+
     func save() {
         lastSave = .now
         Self.write(today, to: Self.energyDirectory.appending(path: "\(today.day).json"))
+        impactToday.compact()
+        Self.write(impactToday, to: Self.impactDirectory.appending(path: "\(impactToday.day).json"))
         Self.write(health, to: Self.healthFile)
         Self.write(charge, to: Self.chargeFile)
         network.prune(keepHours: max(1, UserDefaults.standard.integer(forKey: Pref.trafficHistoryHours)))
@@ -138,6 +162,7 @@ final class UsageLogs {
     /// After "Clear monitoring history": start fresh in memory too.
     func resetAfterClear(includingBatteryHealth: Bool) {
         today = EnergyDay(day: EnergyDay.key(for: .now))
+        impactToday = ImpactDay(day: today.day)
         charge = ChargeLog()
         network = NetworkUsage()
         dayLog = DayLog()
@@ -148,6 +173,10 @@ final class UsageLogs {
 
     private static func loadDay(_ key: String) -> EnergyDay? {
         load(EnergyDay.self, from: energyDirectory.appending(path: "\(key).json"))
+    }
+
+    private static func loadImpact(_ key: String) -> ImpactDay? {
+        load(ImpactDay.self, from: impactDirectory.appending(path: "\(key).json"))
     }
 
     private static func load<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
@@ -167,7 +196,9 @@ final class UsageLogs {
     private static func pruneOldDays() {
         guard let cutoff = Calendar.current.date(byAdding: .day, value: -keepDaysSetting, to: .now) else { return }
         let oldest = EnergyDay.key(for: cutoff)
-        let files = (try? FileManager.default.contentsOfDirectory(at: energyDirectory, includingPropertiesForKeys: nil)) ?? []
+        let files = [energyDirectory, impactDirectory].flatMap {
+            (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? []
+        }
         for file in files where file.pathExtension == "json" && file.deletingPathExtension().lastPathComponent < oldest {
             try? FileManager.default.removeItem(at: file)
         }

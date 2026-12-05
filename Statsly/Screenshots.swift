@@ -7,7 +7,11 @@ import StatslyCore
 /// ends up in the repository). Run: `Statsly --render-screenshots docs/screenshots`.
 @MainActor
 enum Screenshots {
+    /// True while rendering images, so animated views draw their final state.
+    static var isRendering = false
+
     static func render(to directory: URL) {
+        isRendering = true
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
         let history: [Snapshot] = (0..<150).map { i in
@@ -318,8 +322,63 @@ enum Screenshots {
         return (log, health, now)
     }
 
+    /// App Impact and Reliability pages, from sample data only.
+    static func renderReliability(to directory: URL, now: Date) {
+        let apps: [(String, String?, Double, UInt64, Double, Double)] = [
+            ("Google Chrome", "/Applications/Google Chrome.app", 0.42, 2_900_000_000, 180, 3.1),
+            ("Xcode", "/Applications/Xcode.app", 0.65, 3_400_000_000, 40, 2.6),
+            ("Zoom", nil, 0.30, 600_000_000, 900, 2.2),
+            ("Spotify", nil, 0.05, 420_000_000, 320, 0.6),
+            ("Safari", "/Applications/Safari.app", 0.08, 900_000_000, 60, 0.7),
+            ("Messages", "/System/Applications/Messages.app", 0.01, 160_000_000, 20, 0.1),
+            ("WindowServer (display)", nil, 0.12, 300_000_000, 150, 1.4),
+            ("Mail", "/System/Applications/Mail.app", 0.004, 210_000_000, 12, 0.05),
+        ]
+        var days: [ImpactDay] = []
+        for i in 0..<7 {
+            var d = ImpactDay(day: EnergyDay.key(for: now.addingTimeInterval(-Double(6 - i) * 86_400)))
+            let samples = apps.map { AppImpactSample(name: $0.0, bundlePath: $0.1, cpu: $0.2 * (0.8 + Double(i % 3) * 0.15),
+                                                    memoryBytes: $0.3, wakeupsPerSecond: $0.4, watts: $0.5) }
+            d.add(samples, seconds: 4 * 3600, onBattery: false)
+            d.add(samples, seconds: 2.5 * 3600, onBattery: true, systemWatts: 14)
+            days.append(d)
+        }
+        save(ScrollView { AppImpactPage(sampleDays: days).padding(28) }
+                .frame(width: 1240, height: 1500)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "app-impact", in: directory)
+
+        func crash(_ app: String, _ id: String, hoursAgo: Double, type: String, signal: String, ns: String? = nil, reason: String? = nil) -> CrashReport {
+            CrashReport(path: "/tmp/\(app)-\(hoursAgo).ips", appName: app, bundleID: id, version: "4.2", date: now.addingTimeInterval(-hoursAgo * 3600),
+                        exceptionType: type, signal: signal, terminationNamespace: ns, terminationIndicator: nil, reason: reason)
+        }
+        let crashes = [
+            crash("Zoom", "us.zoom.xos", hoursAgo: 3, type: "EXC_BAD_ACCESS", signal: "SIGSEGV"),
+            crash("Zoom", "us.zoom.xos", hoursAgo: 28, type: "EXC_BAD_ACCESS", signal: "SIGSEGV"),
+            crash("Zoom", "us.zoom.xos", hoursAgo: 70, type: "EXC_BREAKPOINT", signal: "SIGTRAP"),
+            crash("Preview", "com.apple.Preview", hoursAgo: 200, type: "EXC_CRASH", signal: "SIGABRT",
+                  reason: "*** Terminating app due to uncaught exception 'NSRangeException'"),
+        ]
+        var startups = StartupHistory()
+        for (i, (a, b)) in [(31.0, 6.0), (29, 5), (33, 7), (30, 6), (34, 5), (58, 9)].enumerated() {
+            startups.record(StartupRecord(bootDate: now.addingTimeInterval(-Double(6 - i) * 3 * 86_400), toLoginScreen: a,
+                                          loginDate: nil, loginToDesktop: b))
+        }
+        HangWatcher.shared.showSample([.init(pid: 1, name: "TextEdit", bundleURL: URL(fileURLWithPath: "/System/Applications/TextEdit.app"),
+                                             since: now.addingTimeInterval(-25))])
+        save(ScrollView { ReliabilityPage(sampleCrashes: crashes, sampleStartups: startups).padding(28) }
+                .frame(width: 1240, height: 1300)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "reliability", in: directory)
+        save(MenuBarView(snapshot: .mock).padding(14).frame(width: 340)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "hang-popover", in: directory)
+        HangWatcher.shared.showSample([])
+    }
+
     /// Junk Finder, One-Click Diagnose and the Overview card, from sample data only.
     static func renderDiagnoseAndJunk(to directory: URL) {
+        isRendering = true
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let now = Date.now
         func ago(_ d: Double) -> Date { now.addingTimeInterval(-d * 86_400) }
@@ -358,6 +417,9 @@ enum Screenshots {
         var older = HealthScoring.evaluate(inputs, date: now.addingTimeInterval(-7 * 86_400), modelName: "MacBook Pro")
         older.categories[1].score = 60
         let latest = HealthScoring.evaluate(inputs, date: now, modelName: "MacBook Pro")
+        save(HardwareTestPage(sample: true).padding(28).frame(width: 1240)
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "hardware-test", in: directory)
         HealthCheckRunner.shared.showSample([older, latest])
         save(ScrollView { HealthCheckView(sampler: nil, hardware: nil, navigate: { _ in }).padding(28) }
                 .frame(width: 1240, height: 1700)
@@ -369,6 +431,15 @@ enum Screenshots {
         save(DiagnoseOverviewCard(navigate: { _ in }).padding(28).frame(width: 1100)
                 .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
              "overview-diagnose-card", in: directory)
+        renderReliability(to: directory, now: now)
+        // Junk Finder with a folder macOS didn't allow.
+        var blocked = sample
+        blocked.unreadable = ["Downloads", "Desktop"].map { URL.homeDirectory.appending(path: $0).path }
+        FileDiscoveryStore.shared.showSample(blocked)
+        save(JunkFinderPage().padding(28).frame(width: 1240, height: 560, alignment: .top).clipped()
+                .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),
+             "junk-access", in: directory)
+        FileDiscoveryStore.shared.showSample(sample)
         let sampleUpdater = AppUpdater(sampleUpdate: .init(version: "1.4", build: "23", date: now))
         save(UpdateBanner().environment(\.appUpdater, sampleUpdater).padding(28).frame(width: 1100)
                 .background(Theme.background).foregroundStyle(.white).environment(\.colorScheme, .dark),

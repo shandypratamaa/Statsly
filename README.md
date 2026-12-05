@@ -2,7 +2,7 @@
 
 **A clearer view of how your Mac is doing.** Statsly is a native macOS system monitor for Apple Silicon MacBooks: a live 3D cutaway of your MacBook with its real fans and airflow, gauges, temperatures, battery, storage, network, desktop widgets, and plain-language answers to "why is my Mac slow, hot, loud or draining?"
 
-Statsly only reads and explains. It never changes settings, never controls fans and never quits apps.
+Statsly only reads and explains. It never changes settings, never controls fans and never quits an app unless you click Force Quit.
 
 [**⬇ Download the latest version (.dmg)**](../../releases/latest)
 
@@ -47,7 +47,10 @@ Requires macOS 15.6 or later on an Apple Silicon Mac.
 - **Battery forecast:** when health is likely to reach 80% and the battery 1,000 cycles at your pace, plus your charging habits over the last 7 days (hours at 100%, charging while hot) with tips.
 - **Weekly report:** Monday to Sunday at a glance: the hottest day, the app behind the heat, the biggest battery drain, cycles used and storage growth, with a day-by-day list. Days Statsly wasn't running are marked as "nothing recorded". Optional Monday notification.
 - **Storage:** a live breakdown of what fills your disk, and external drives.
-- **Junk Finder:** finds screenshots, large, old and duplicate files (confirmed by SHA-256), PDFs and documents you haven't opened in months, and leftover installers. Search, filter by format or folder, sort, and preview each file with its size, location and dates. "Last opened" comes from Spotlight and says "Not recorded" when unknown. You choose the folders, and nothing is removed unless you move it to the Trash yourself.
+- **App Impact:** which apps used the most energy, CPU, memory and wake-ups today, yesterday or over the last 7 days, and what used the battery while you were unplugged.
+- **Reliability:** frozen apps flagged as soon as they stop responding (Wait or Force Quit, your call), how long your Mac takes to start up, and crashes from the last 30 days explained in plain words.
+- **Hardware Test:** check the keyboard key by key, the trackpad (click, tap, right-click, force click, swipes), mouse, Touch ID, camera, microphone, speakers, display, ambient light and lid angle sensors, and Location Services. Includes a just-for-fun trackpad scale. Keyboard and trackpad tests can block input to the rest of the Mac while you test; esc gets you out.
+- **Junk Finder:** finds screenshots, large, old and duplicate files (confirmed by SHA-256), PDFs and documents you haven't opened in months, and leftover installers. Search, filter by format or folder, sort, and preview each file with its size, location and dates. "Last opened" comes from Spotlight and says "Not recorded" when unknown. You choose the folders, and nothing is removed unless you move it to the Trash yourself. If you turned down access to a folder, Ask Again brings the macOS prompt back.
 - **Network:** live speeds and usage history.
 - **Sessions:** record a game, render or export, then replay how your Mac handled it.
 - **Menu bar, your way:** up to 8 items (CPU, GPU, memory, CPU/GPU temperature, fans, network, disk, battery, power), each as a value, icon + value, label over value, bar, graph or ring, optionally colour-coded. Reorder by dragging, or combine them into one item. A click opens the item's own dropdown (2-minute graph, details, top apps) or the 3D MacBook / gauges popover, your choice per item. Changes apply instantly, and you pick how often it updates (1, 2 or 5 s) to save battery. Presets included (Settings › Menu Bar).
@@ -74,9 +77,15 @@ Requires macOS 15.6 or later on an Apple Silicon Mac.
 |---|---|
 | ![One-Click Diagnose](docs/screenshots/health-check.png) | ![Junk Finder](docs/screenshots/junk-finder.png) |
 
+| App Impact | Reliability |
+|---|---|
+| ![App Impact](docs/screenshots/app-impact.png) | ![Reliability](docs/screenshots/reliability.png) |
+
 | Ask a question | Storage |
 |---|---|
 | ![Diagnose](docs/screenshots/diagnose-hot.png) | ![Storage](docs/screenshots/storage.png) |
+
+![Hardware Test](docs/screenshots/hardware-test.png)
 
 ![Sunset theme](docs/screenshots/theme-sunset.png)
 
@@ -86,6 +95,7 @@ Requires macOS 15.6 or later on an Apple Silicon Mac.
 - It connects to the internet for only two things: checking GitHub for updates, and the public IP lookup, which is off until you turn it on.
 - The serial number and IP addresses are hidden until you reveal them, and never exported.
 - Widgets only receive data with private details removed.
+- Hardware Test asks for camera, microphone, Touch ID, Location or Accessibility only when you start that test. Nothing is recorded, and the location is shown on screen only. The location check uses macOS Location Services, which finds your Mac from nearby Wi-Fi.
 
 ## How it reads your Mac
 
