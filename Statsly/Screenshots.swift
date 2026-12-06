@@ -13,6 +13,15 @@ enum Screenshots {
     static func render(to directory: URL) {
         isRendering = true
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Render every dashboard on Overview in gauge style, whatever page and style were last used.
+        let startPage = UserDefaults.standard.string(forKey: "dashboardPage")
+        let startStyle = UserDefaults.standard.string(forKey: SettingsKey.visualStyle)
+        UserDefaults.standard.set(DashboardPage.overview.rawValue, forKey: "dashboardPage")
+        UserDefaults.standard.set(VisualStyle.gauges.rawValue, forKey: SettingsKey.visualStyle)
+        defer {
+            UserDefaults.standard.set(startPage, forKey: "dashboardPage")
+            UserDefaults.standard.set(startStyle, forKey: SettingsKey.visualStyle)
+        }
 
         let history: [Snapshot] = (0..<150).map { i in
             var s = Snapshot.hot
@@ -261,7 +270,7 @@ enum Screenshots {
         for theme in [AppTheme.sunset, .ocean] {
             Theme.apply(theme)
             save(DashboardView(snapshot: .mock, history: sampleHistory(), modelName: "MacBook Pro", hardware: .mock)
-                    .frame(width: 1500, height: 1100), "theme-\(theme.rawValue)", in: directory)
+                    .frame(width: 1500, height: 1240), "theme-\(theme.rawValue)", in: directory)
             save(WelcomeView(onStart: {}, staticPreview: true)
                     .frame(width: 1240, height: 980)
                     .environment(\.colorScheme, .dark), "theme-\(theme.rawValue)-welcome", in: directory)
@@ -473,8 +482,11 @@ enum Screenshots {
         low.battery?.state = .charging
         low.battery?.minutesToFull = 61
         low.charger = ChargerInfo(connected: true, watts: 70, isCharging: true, chargingWatts: 41.9, inputWatts: 48.5)
+        low.timestamp = .now
+        var hot = Snapshot.hot
+        hot.timestamp = .now
         let lowData = WidgetData(snapshot: low, history: WidgetData.sample.history, isSampleData: false)
-        let hotData = WidgetData(snapshot: .hot, history: WidgetData.sample.history, isSampleData: false)
+        let hotData = WidgetData(snapshot: hot, history: WidgetData.sample.history, isSampleData: false)
         let presets = WidgetTemplates.all
         return VStack(alignment: .leading, spacing: 20) {
             ForEach(BuiltInWidget.allCases) { widget in

@@ -694,7 +694,7 @@ struct DashboardView: View {
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.5)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
